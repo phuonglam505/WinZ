@@ -51,7 +51,7 @@ internal sealed class SetupForm : Form
 
     public SetupForm()
     {
-        Text = "Cài đặt WinZ v1.0.0";
+        Text = "Cài đặt WinZ v2.0.0";
         Size = new Size(560, 470);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -70,7 +70,7 @@ internal sealed class SetupForm : Form
         };
         var lblTitle = new Label
         {
-            Text = "WinZ v1.0.0",
+            Text = "WinZ v2.0.0",
             ForeColor = Color.White,
             Font = new Font("Segoe UI", 16f, FontStyle.Bold),
             Location = new Point(20, 12),
@@ -300,7 +300,7 @@ internal sealed class SetupForm : Form
     {
         using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\WinZ");
         key.SetValue("DisplayName", "WinZ Archiver");
-        key.SetValue("DisplayVersion", "1.0.0");
+        key.SetValue("DisplayVersion", "2.0.0");
         key.SetValue("Publisher", "WinZ Open Source (phuonglam505)");
         key.SetValue("DisplayIcon", iconPath);
         key.SetValue("InstallLocation", installDir);

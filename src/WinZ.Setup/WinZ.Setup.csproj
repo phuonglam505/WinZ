@@ -9,7 +9,7 @@
     <AssemblyName>WinZ-Setup</AssemblyName>
     <Product>WinZ Archiver Setup</Product>
     <Company>WinZ Open Source</Company>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>

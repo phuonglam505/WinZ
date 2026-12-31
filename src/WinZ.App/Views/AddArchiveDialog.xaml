@@ -1,0 +1,50 @@
+<Window x:Class="WinZ.App.Views.AddArchiveDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tên tệp nén và tùy chọn nén" Width="540" Height="455" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="18">
+        <TextBlock Text="Tên tệp nén:" Margin="0,0,0,4"/>
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox x:Name="TxtArchivePath" Grid.Column="0" Margin="0,0,8,0"/>
+            <Button Grid.Column="1" Content="Duyệt..." Padding="14,4" Click="OnBrowseClick"/>
+        </Grid>
+
+        <GroupBox Header="Định dạng &amp; Mức độ nén (Lõi 7-Zip)" Padding="10" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="125"/><ColumnDefinition Width="*"/><ColumnDefinition Width="195"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Định dạng nén:" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbFormat" Grid.Row="0" Grid.Column="1" Margin="0,3,10,3" SelectionChanged="OnFormatChanged"/>
+                <CheckBox x:Name="ChkSolid" Grid.Row="0" Grid.Column="2" Content="Nén khối đặc (tối ưu)" IsChecked="True" VerticalAlignment="Center"/>
+
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Mức độ nén:" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbLevel" Grid.Row="1" Grid.Column="1" Margin="0,3,10,3"/>
+
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Chia nhỏ tệp:" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CmbSplit" Grid.Row="2" Grid.Column="1" IsEditable="True" Margin="0,3,10,3"/>
+                <CheckBox x:Name="ChkDeleteAfter" Grid.Row="2" Grid.Column="2" Content="Xóa nguồn sau khi nén" VerticalAlignment="Center"/>
+            </Grid>
+        </GroupBox>
+
+        <GroupBox Header="Bảo mật &amp; Mật khẩu (AES-256)" Padding="10" Margin="0,0,0,14">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="125"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="Nhập mật khẩu:" VerticalAlignment="Center"/>
+                    <PasswordBox x:Name="PwdBox" Grid.Column="1" Margin="0,0,8,0"/>
+                    <TextBox x:Name="TxtPwdVisible" Grid.Column="1" Margin="0,0,8,0" Visibility="Collapsed"/>
+                    <CheckBox x:Name="ChkShowPwd" Grid.Column="2" Content="Hiện" VerticalAlignment="Center" Checked="OnTogglePwd" Unchecked="OnTogglePwd"/>
+                </Grid>
+                <CheckBox x:Name="ChkEncryptHeaders" Content="Mã hóa cả tên tệp bên trong (chỉ hỗ trợ .7z)" Margin="125,0,0,0"/>
+            </StackPanel>
+        </GroupBox>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Bắt đầu nén" IsDefault="True" Padding="18,6" Margin="0,0,8,0" Click="OnOkClick"/>
+            <Button Content="Hủy bỏ" IsCancel="True" Padding="16,6"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

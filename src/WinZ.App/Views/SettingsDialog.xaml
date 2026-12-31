@@ -1,0 +1,78 @@
+<Window x:Class="WinZ.App.Views.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cài đặt WinZ — Tích hợp, Trình đơn chuột phải &amp; Giao diện"
+        Width="630" Height="540" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Áp dụng &amp; Đặt lại biểu tượng" FontWeight="SemiBold" Padding="16,6" Margin="0,0,8,0" Click="OnApplyClick"/>
+            <Button Content="Gỡ liên kết" Padding="14,6" Margin="0,0,8,0" Click="OnUnregisterClick"/>
+            <Button Content="Đóng" IsCancel="True" Padding="14,6"/>
+        </StackPanel>
+
+        <TabControl x:Name="Tabs">
+            <!-- Tab 1: Formats & Icons -->
+            <TabItem Header="Định dạng &amp; Biểu tượng">
+                <DockPanel Margin="10">
+                    <TextBlock DockPanel.Dock="Top" Text="Chọn các định dạng tệp nén để WinZ liên kết và đặt lại biểu tượng trong cửa sổ thư mục:" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Chọn tất cả" Padding="12,4" Margin="0,0,6,0" Click="OnSelectAllClick"/>
+                        <Button Content="Chọn phổ biến" Padding="12,4" Margin="0,0,6,0" Click="OnSelectPopularClick"/>
+                        <Button Content="Bỏ chọn hết" Padding="12,4" Click="OnClearAllClick"/>
+                    </StackPanel>
+                    <ListBox x:Name="LstFormats">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected}" Margin="2,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Extension}" FontWeight="Bold" Width="62"/>
+                                        <TextBlock Text="{Binding Description}" Width="260"/>
+                                        <TextBlock Text="{Binding IconFileName}" Opacity="0.65"/>
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Tab 2: Context Menu Win 10 & Win 11 -->
+            <TabItem Header="Trình đơn chuột phải (Win 10 &amp; Win 11)">
+                <StackPanel Margin="12">
+                    <GroupBox Header="Trình đơn chuột phải truyền thống (Windows 10 &amp; mục mở rộng Windows 11)" Padding="10" Margin="0,0,0,12">
+                        <StackPanel>
+                            <CheckBox x:Name="ChkEnableClassic" Content="Bật trình đơn chuột phải WinZ (đăng ký tĩnh 0ms, không làm chậm tệp lớn/.iso)" IsChecked="True" Margin="0,2,0,8"/>
+                            <RadioButton x:Name="RbCascade" Content="Gộp gọn thành trình đơn con 'WinZ ►' và 'WinZ - Giải nén ►' (Khuyên dùng)" IsChecked="True" Margin="20,2"/>
+                            <RadioButton x:Name="RbFlat" Content="Hiển thị trực tiếp các lệnh WinZ ra ngoài trình đơn" Margin="20,6,0,2"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Trình đơn chuột phải kiểu mới (Windows 11)" Padding="10">
+                        <StackPanel>
+                            <RadioButton x:Name="RbWin11Default" Content="Giữ trình đơn kiểu mới mặc định của Windows 11" Margin="0,2,0,6"/>
+                            <RadioButton x:Name="RbWin11Classic" Content="Hiển thị trực tiếp trình đơn đầy đủ trên Windows 11 ngay khi nhấp chuột phải" Margin="0,0,0,12"/>
+                            <Button Content="Khởi động lại thanh tác vụ để áp dụng ngay" HorizontalAlignment="Left" Padding="14,5" Click="OnRestartExplorerClick"/>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Tab 3: Language & Theme -->
+            <TabItem Header="Ngôn ngữ &amp; Giao diện">
+                <StackPanel Margin="12">
+                    <GroupBox Header="Giao diện Sáng / Tối (Windows 10 &amp; 11)" Padding="10" Margin="0,0,0,12">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="RbThemeSystem" Content="Theo hệ thống Windows" Margin="0,0,18,0"/>
+                            <RadioButton x:Name="RbThemeLight" Content="Chế độ Sáng" Margin="0,0,18,0"/>
+                            <RadioButton x:Name="RbThemeDark" Content="Chế độ Tối"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <TextBlock Text="Ngôn ngữ hiển thị (16 ngôn ngữ phổ biến):" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <ListBox x:Name="LstLanguages" Height="270"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

@@ -11,9 +11,9 @@ Write-Host "=== [1/6] Generating multi-resolution WinZ & format icons ===" -Fore
 dotnet run --project (Join-Path $Root "src\WinZ.IconGen\WinZ.IconGen.csproj") -c Release -- $IconsDir
 if ($LASTEXITCODE -ne 0) { throw "Icon generation failed." }
 
-Write-Host "`n=== [2/6] Building & publishing WinZ (Release) ===" -ForegroundColor Cyan
+Write-Host "`n=== [2/6] Building & publishing WinZ v2 (WPF .NET 9 Fluent, Release) ===" -ForegroundColor Cyan
 if (Test-Path $DistDir) { Remove-Item $DistDir -Recurse -Force }
-dotnet publish (Join-Path $Root "src\WinZ\WinZ.csproj") -c Release -o $DistDir
+dotnet publish (Join-Path $Root "src\WinZ.App\WinZ.App.csproj") -c Release -o $DistDir
 if ($LASTEXITCODE -ne 0) { throw "WinZ build failed." }
 
 Write-Host "`n=== [3/6] Bundling open-source 7-Zip engine ===" -ForegroundColor Cyan
