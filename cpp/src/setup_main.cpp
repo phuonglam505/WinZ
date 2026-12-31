@@ -5,7 +5,10 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <shlobj.h>
+#include <shobjidl.h>
+#include <shldisp.h>
 #include <shellapi.h>
+#include <oleauto.h>
 #include <string>
 #include <vector>
 #include <thread>
@@ -20,6 +23,7 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "ole32.lib")
+#pragma comment(lib, "oleaut32.lib")
 #pragma comment(lib, "advapi32.lib")
 
 using namespace winz;
@@ -82,6 +86,57 @@ static void RefreshSetupLanguage(HWND hwnd) {
     SetWindowTextW(g_hBtnCancel, Tr(g_lang, "btn_cancel").c_str());
 }
 
+// Gracefully close any running WinZ window without spawning taskkill
+static void CloseRunningWinZ() {
+    for (int tries = 0; tries < 5; ++tries) {
+        HWND h = FindWindowW(L"WinZMainWindowClass", nullptr);
+        if (!h) break;
+        PostMessageW(h, WM_CLOSE, 0, 0);
+        Sleep(250);
+    }
+}
+
+// Pure Win32 COM Shell.Application ZIP extraction (zero child processes!)
+static bool ExtractZipViaShellCom(const std::wstring& zipPath, const std::wstring& destDir) {
+    IShellDispatch* pShell = nullptr;
+    if (FAILED(CoCreateInstance(CLSID_Shell, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&pShell))) || !pShell)
+        return false;
+
+    VARIANT vZip{}, vDest{}, vItems{}, vOpt{};
+    vZip.vt = VT_BSTR;
+    vZip.bstrVal = SysAllocString(zipPath.c_str());
+    vDest.vt = VT_BSTR;
+    vDest.bstrVal = SysAllocString(destDir.c_str());
+
+    Folder* pZipFolder = nullptr;
+    Folder* pDestFolder = nullptr;
+    bool ok = false;
+
+    if (SUCCEEDED(pShell->NameSpace(vZip, &pZipFolder)) && pZipFolder &&
+        SUCCEEDED(pShell->NameSpace(vDest, &pDestFolder)) && pDestFolder)
+    {
+        FolderItems* pItems = nullptr;
+        if (SUCCEEDED(pZipFolder->Items(&pItems)) && pItems) {
+            vItems.vt = VT_DISPATCH;
+            vItems.pdispVal = pItems;
+            vOpt.vt = VT_I4;
+            // FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_NOCONFIRMMKDIR
+            vOpt.lVal = 4 | 16 | 1024 | 512;
+            if (SUCCEEDED(pDestFolder->CopyHere(vItems, vOpt))) {
+                ok = true;
+            }
+            pItems->Release();
+        }
+    }
+
+    if (pZipFolder) pZipFolder->Release();
+    if (pDestFolder) pDestFolder->Release();
+    VariantClear(&vZip);
+    VariantClear(&vDest);
+    pShell->Release();
+    return ok;
+}
+
 static bool ExtractEmbeddedPayload(const std::wstring& destDir) {
     HRSRC hRes = FindResourceW(nullptr, MAKEINTRESOURCEW(101), RT_RCDATA);
     if (!hRes) return false;
@@ -93,40 +148,48 @@ static bool ExtractEmbeddedPayload(const std::wstring& destDir) {
 
     wchar_t tmp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tmp);
-    std::wstring zipPath = std::wstring(tmp) + L"WinZPayload_tmp.zip";
+    std::wstring zipPath = std::wstring(tmp) + L"WinZPayload_411.zip";
     {
         std::ofstream ofs(zipPath, std::ios::binary);
         ofs.write(reinterpret_cast<const char*>(ptr), sz);
     }
 
-    std::filesystem::create_directories(destDir);
-    // Use Windows built-in tar.exe (ships with Win10 1803+ & Win11) for instant native zip extraction!
-    std::wstring cmd = L"tar.exe -xf \"" + zipPath + L"\" -C \"" + destDir + L"\"";
-    STARTUPINFOW si{ sizeof(si) };
-    si.dwFlags = STARTF_USESHOWWINDOW;
-    si.wShowWindow = SW_HIDE;
-    PROCESS_INFORMATION pi{};
-    BOOL ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi);
-    if (ok) {
-        WaitForSingleObject(pi.hProcess, 60000);
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
+    std::error_code ec;
+    std::filesystem::create_directories(destDir, ec);
+    bool extracted = ExtractZipViaShellCom(zipPath, destDir);
+
+    // Wait briefly if Shell CopyHere finishes flushing on background thread
+    std::wstring exePath = destDir + L"\\WinZ.exe";
+    for (int i = 0; i < 40; ++i) {
+        if (GetFileAttributesW(exePath.c_str()) != INVALID_FILE_ATTRIBUTES) break;
+        Sleep(100);
     }
     DeleteFileW(zipPath.c_str());
-    return ok && GetFileAttributesW((destDir + L"\\WinZ.exe").c_str()) != INVALID_FILE_ATTRIBUTES;
+    return extracted && GetFileAttributesW(exePath.c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
-static void RunHiddenCmd(const std::wstring& cmdLine) {
-    STARTUPINFOW si{ sizeof(si) };
-    si.dwFlags = STARTF_USESHOWWINDOW;
-    si.wShowWindow = SW_HIDE;
-    PROCESS_INFORMATION pi{};
-    std::wstring m = cmdLine;
-    if (CreateProcessW(nullptr, m.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
-        WaitForSingleObject(pi.hProcess, 20000);
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
+// Pure Win32 COM IShellLinkW shortcut creator (zero powershell.exe!)
+static bool CreateShortcutLnk(const std::wstring& lnkPath, const std::wstring& target,
+                              const std::wstring& args, const std::wstring& workDir,
+                              const std::wstring& iconPath)
+{
+    IShellLinkW* psl = nullptr;
+    if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&psl))) || !psl)
+        return false;
+
+    psl->SetPath(target.c_str());
+    if (!args.empty()) psl->SetArguments(args.c_str());
+    if (!workDir.empty()) psl->SetWorkingDirectory(workDir.c_str());
+    if (!iconPath.empty()) psl->SetIconLocation(iconPath.c_str(), 0);
+
+    IPersistFile* ppf = nullptr;
+    bool ok = false;
+    if (SUCCEEDED(psl->QueryInterface(IID_PPV_ARGS(&ppf))) && ppf) {
+        ok = SUCCEEDED(ppf->Save(lnkPath.c_str(), TRUE));
+        ppf->Release();
     }
+    psl->Release();
+    return ok;
 }
 
 static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -146,7 +209,7 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         SendMessageW(g_hLblLang, WM_SETFONT, (WPARAM)g_fontBold, TRUE);
         SendMessageW(g_hComboLang, WM_SETFONT, (WPARAM)g_font, TRUE);
         for (const auto& l : GetSupportedLanguages()) SendMessageW(g_hComboLang, CB_ADDSTRING, 0, (LPARAM)l.display);
-        SendMessageW(g_hComboLang, CB_SETCURSEL, 0, 0); // Default: English!
+        SendMessageW(g_hComboLang, CB_SETCURSEL, 0, 0);
 
         if (!g_isUninstall) {
             wchar_t localApp[MAX_PATH]{};
@@ -227,12 +290,16 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                 std::wstring lang = g_lang;
 
                 std::thread([hwnd, dir, icons, menu, win11, shorts, launch, lang]() {
-                    RunHiddenCmd(L"taskkill /F /IM WinZ.exe");
+                    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+                    CloseRunningWinZ();
                     PostMessageW(hwnd, WM_SETUP_PROG, 25, 0);
+
                     if (!ExtractEmbeddedPayload(dir)) {
+                        CoUninitialize();
                         PostMessageW(hwnd, WM_SETUP_DONE, 0, 0);
                         return;
                     }
+
                     std::wstring self = GetExePath();
                     std::wstring uninstExe = dir + L"\\Uninstall-WinZ.exe";
                     CopyFileW(self.c_str(), uninstExe.c_str(), FALSE);
@@ -248,29 +315,34 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 
                     PostMessageW(hwnd, WM_SETUP_PROG, 85, 0);
                     if (shorts) {
-                        std::wstring ps = L"powershell.exe -NoProfile -Command \"$ws=New-Object -ComObject WScript.Shell;"
-                            L"$s1=$ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'WinZ.lnk'));$s1.TargetPath='" + exe + L"';$s1.WorkingDirectory='" + dir + L"';$s1.IconLocation='" + ico + L",0';$s1.Save();"
-                            L"$sm=Join-Path ([Environment]::GetFolderPath('Programs')) 'WinZ';New-Item -ItemType Directory -Path $sm -Force|Out-Null;"
-                            L"$s2=$ws.CreateShortcut((Join-Path $sm 'WinZ.lnk'));$s2.TargetPath='" + exe + L"';$s2.WorkingDirectory='" + dir + L"';$s2.IconLocation='" + ico + L",0';$s2.Save();"
-                            L"$s3=$ws.CreateShortcut((Join-Path $sm 'Uninstall WinZ.lnk'));$s3.TargetPath='" + uninstExe + L"';$s3.Arguments='--uninstall';$s3.IconLocation='" + ico + L",0';$s3.Save();\"";
-                        RunHiddenCmd(ps);
+                        wchar_t desk[MAX_PATH]{}, progs[MAX_PATH]{};
+                        SHGetFolderPathW(nullptr, CSIDL_DESKTOPDIRECTORY, nullptr, 0, desk);
+                        SHGetFolderPathW(nullptr, CSIDL_PROGRAMS, nullptr, 0, progs);
+                        CreateShortcutLnk(std::wstring(desk) + L"\\WinZ.lnk", exe, L"", dir, ico);
+
+                        std::wstring smDir = std::wstring(progs) + L"\\WinZ";
+                        std::error_code ec;
+                        std::filesystem::create_directories(smDir, ec);
+                        CreateShortcutLnk(smDir + L"\\WinZ.lnk", exe, L"", dir, ico);
+                        CreateShortcutLnk(smDir + L"\\Uninstall WinZ.lnk", uninstExe, L"--uninstall", dir, ico);
                     }
 
                     std::wstring uk = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WinZ";
                     RegSetSz(uk, L"DisplayName", L"WinZ");
-                    RegSetSz(uk, L"DisplayVersion", L"4.1.0");
-                    RegSetSz(uk, L"Publisher", L"WinZ Open Source (phuonglam505)");
+                    RegSetSz(uk, L"DisplayVersion", L"4.1.1");
+                    RegSetSz(uk, L"Publisher", L"phuonglam.io.vn (WinZ Open Source)");
                     RegSetSz(uk, L"DisplayIcon", ico);
                     RegSetSz(uk, L"InstallLocation", dir);
                     RegSetSz(uk, L"UninstallString", L"\"" + uninstExe + L"\" --uninstall");
 
                     PostMessageW(hwnd, WM_SETUP_PROG, 100, 0);
                     if (launch) ShellExecuteW(nullptr, L"open", exe.c_str(), nullptr, dir.c_str(), SW_SHOWNORMAL);
+                    CoUninitialize();
                     PostMessageW(hwnd, WM_SETUP_DONE, 1, 0);
                 }).detach();
             } else {
                 std::thread([hwnd]() {
-                    RunHiddenCmd(L"taskkill /F /IM WinZ.exe");
+                    CloseRunningWinZ();
                     PostMessageW(hwnd, WM_SETUP_PROG, 35, 0);
                     UnregisterAllShell();
                     std::wstring dir = RegGetSz(L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WinZ", L"InstallLocation");
@@ -283,13 +355,18 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                     std::error_code ec;
                     std::filesystem::remove_all(std::wstring(progs) + L"\\WinZ", ec);
 
-                    PostMessageW(hwnd, WM_SETUP_PROG, 100, 0);
                     if (!dir.empty()) {
-                        std::wstring cleanup = L"cmd.exe /C timeout /t 2 /nobreak >nul & rmdir /s /q \"" + dir + L"\"";
-                        STARTUPINFOW si{ sizeof(si) }; si.dwFlags = STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE;
-                        PROCESS_INFORMATION pi{};
-                        CreateProcessW(nullptr, cleanup.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi);
+                        std::wstring self = GetExePath();
+                        for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+                            if (_wcsicmp(entry.path().wstring().c_str(), self.c_str()) != 0) {
+                                std::filesystem::remove_all(entry.path(), ec);
+                            }
+                        }
+                        MoveFileExW(self.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+                        MoveFileExW(dir.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
                     }
+
+                    PostMessageW(hwnd, WM_SETUP_PROG, 100, 0);
                     PostMessageW(hwnd, WM_SETUP_DONE, 1, 0);
                 }).detach();
             }
@@ -297,6 +374,7 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         return 0;
     }
     case WM_SETUP_PROG:
+        SendMessageW(g_hProg, PBM_SETRANGE32, 0, 100);
         SendMessageW(g_hProg, PBM_SETPOS, wp, 0);
         return 0;
     case WM_SETUP_DONE:

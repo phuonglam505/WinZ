@@ -669,8 +669,10 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
         } else if (id == IDC_SET_RESTART_EXP) {
             bool win11 = SendMessageW(hWin11Chk, BM_GETCHECK, 0, 0) == BST_CHECKED;
             SetWin11ClassicMenu(win11);
-            ShellExecuteW(nullptr, L"open", L"taskkill", L"/F /IM explorer.exe", nullptr, SW_HIDE);
-            Sleep(600);
+            if (HWND hTray = FindWindowW(L"Shell_TrayWnd", nullptr)) {
+                PostMessageW(hTray, 0x5B4, 0, 0);
+                Sleep(900);
+            }
             ShellExecuteW(nullptr, L"open", L"explorer.exe", nullptr, nullptr, SW_SHOWNORMAL);
         } else if (id == IDC_SET_UNREG) {
             UnregisterAllShell();

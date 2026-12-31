@@ -93,7 +93,7 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "btn_bg")               return L"Background";
         if (k == "lbl_speed")            return L"Speed:";
         if (k == "lbl_eta")              return L"ETA:";
-        if (k == "setup_title")          return L"WinZ v4.1.0 Setup";
+        if (k == "setup_title")          return L"WinZ v4.1.1 Setup";
         if (k == "setup_sub")            return L"Ultra-light Pure C++ Win32 \u2022 7-Zip Core \u2022 60 Icons \u2022 16 Languages";
         if (k == "setup_lang")           return L"Setup & App Language:";
         if (k == "setup_dir")            return L"Destination folder:";
@@ -103,8 +103,8 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "setup_opt_short")      return L"Create Desktop and Start Menu shortcuts";
         if (k == "setup_opt_launch")     return L"Launch WinZ after installation completes";
         if (k == "setup_btn_in")         return L"Install";
-        if (k == "setup_done_in")        return L"WinZ v4.1.0 has been installed successfully!";
-        if (k == "uninst_title")         return L"Uninstall WinZ v4.1.0";
+        if (k == "setup_done_in")        return L"WinZ v4.1.1 has been installed successfully!";
+        if (k == "uninst_title")         return L"Uninstall WinZ v4.1.1";
         if (k == "uninst_sub")           return L"Completely remove WinZ, file associations, and context menus";
         if (k == "uninst_desc")          return L"Click 'Uninstall' to cleanly remove WinZ and restore default Windows icons.";
         if (k == "uninst_btn")           return L"Uninstall";
@@ -123,7 +123,7 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "about_os_body")        return L"\u2022 7-Zip Core (7z.exe / 7z.dll) \u2014 Igor Pavlov (GNU LGPL)\r\n\u2022 Win32 API, Common Controls v6 & WinHTTP \u2014 Microsoft\r\n\u2022 WinZ Native Archiver & 60 Custom Icons \u2014 phuonglam505";
         if (k == "about_upd_hdr")        return L"Software Update";
         if (k == "about_checking")       return L"Checking GitHub for updates...";
-        if (k == "about_uptodate")       return L"You are using the latest version (v4.1.0).";
+        if (k == "about_uptodate")       return L"You are using the latest version (v4.1.1).";
         if (k == "about_new_ver")        return L"New version available: ";
         if (k == "about_check_err")      return L"Could not connect to GitHub to check for updates.";
         if (k == "about_btn_check")      return L"Check Now";
@@ -173,7 +173,7 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "btn_bg")               return L"Ch\u1EA1y n\u1EC1n";
         if (k == "lbl_speed")            return L"T\u1ED1c \u0111\u1ED9:";
         if (k == "lbl_eta")              return L"C\u00F2n l\u1EA1i:";
-        if (k == "setup_title")          return L"C\u00E0i \u0111\u1EB7t WinZ v4.1.0";
+        if (k == "setup_title")          return L"C\u00E0i \u0111\u1EB7t WinZ v4.1.1";
         if (k == "setup_sub")            return L"C++ Win32 si\u00EAu nh\u1EB9 \u2022 L\u00F5i 7-Zip \u2022 60 Bi\u1EC3u t\u01B0\u1EE3ng \u2022 16 Ng\u00F4n ng\u1EEF";
         if (k == "setup_lang")           return L"Ng\u00F4n ng\u1EEF c\u00E0i \u0111\u1EB7t & \u1EE9ng d\u1EE5ng:";
         if (k == "setup_dir")            return L"Th\u01B0 m\u1EE5c c\u00E0i \u0111\u1EB7t:";
@@ -183,8 +183,8 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "setup_opt_short")      return L"T\u1EA1o l\u1ED1i t\u1EAFt tr\u00EAn M\u00E0n h\u00ECnh ch\u00EDnh v\u00E0 Tr\u00ECnh \u0111\u01A1n B\u1EAFt \u0111\u1EA7u";
         if (k == "setup_opt_launch")     return L"M\u1EDF WinZ ngay sau khi c\u00E0i \u0111\u1EB7t ho\u00E0n t\u1EA5t";
         if (k == "setup_btn_in")         return L"C\u00E0i \u0111\u1EB7t ngay";
-        if (k == "setup_done_in")        return L"C\u00E0i \u0111\u1EB7t WinZ v4.1.0 th\u00E0nh c\u00F4ng!";
-        if (k == "uninst_title")         return L"G\u1EE1 c\u00E0i \u0111\u1EB7t WinZ v4.1.0";
+        if (k == "setup_done_in")        return L"C\u00E0i \u0111\u1EB7t WinZ v4.1.1 th\u00E0nh c\u00F4ng!";
+        if (k == "uninst_title")         return L"G\u1EE1 c\u00E0i \u0111\u1EB7t WinZ v4.1.1";
         if (k == "uninst_sub")           return L"G\u1EE1 b\u1ECF ho\u00E0n to\u00E0n WinZ, li\u00EAn k\u1EBFt t\u1EC7p n\u00E9n v\u00E0 tr\u00ECnh \u0111\u01A1n chu\u1ED9t ph\u1EA3i";
         if (k == "uninst_desc")          return L"Nh\u1EA5n 'G\u1EE1 c\u00E0i \u0111\u1EB7t' \u0111\u1EC3 x\u00F3a s\u1EA1ch WinZ v\u00E0 kh\u00F4i ph\u1EE5c bi\u1EC3u t\u01B0\u1EE3ng m\u1EB7c \u0111\u1ECBnh.";
         if (k == "uninst_btn")           return L"G\u1EE1 c\u00E0i \u0111\u1EB7t";
@@ -203,7 +203,7 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "about_os_body")        return L"\u2022 L\u00F5i 7-Zip (7z.exe / 7z.dll) \u2014 Igor Pavlov (GNU LGPL)\r\n\u2022 Win32 API, Common Controls v6 & WinHTTP \u2014 Microsoft\r\n\u2022 Giao di\u1EC7n WinZ & 60 bi\u1EC3u t\u01B0\u1EE3ng \u0111\u1ECBnh d\u1EA1ng \u2014 phuonglam505";
         if (k == "about_upd_hdr")        return L"C\u1EADp nh\u1EADt ph\u1EA7n m\u1EC1m";
         if (k == "about_checking")       return L"\u0110ang ki\u1EC3m tra phi\u00EAn b\u1EA3n m\u1EDBi tr\u00EAn GitHub...";
-        if (k == "about_uptodate")       return L"B\u1EA1n \u0111ang s\u1EED d\u1EE5ng phi\u00EAn b\u1EA3n m\u1EDBi nh\u1EA5t (v4.1.0).";
+        if (k == "about_uptodate")       return L"B\u1EA1n \u0111ang s\u1EED d\u1EE5ng phi\u00EAn b\u1EA3n m\u1EDBi nh\u1EA5t (v4.1.1).";
         if (k == "about_new_ver")        return L"\u0110\u00E3 c\u00F3 phi\u00EAn b\u1EA3n m\u1EDBi: ";
         if (k == "about_check_err")      return L"Kh\u00F4ng th\u1EC3 k\u1EBFt n\u1ED1i GitHub \u0111\u1EC3 ki\u1EC3m tra c\u1EADp nh\u1EADt.";
         if (k == "about_btn_check")      return L"Ki\u1EC3m tra";
@@ -229,9 +229,9 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "col_ratio")        return L"\u6BD4\u7387";
         if (k == "col_type")         return L"\u7C7B\u578B";
         if (k == "col_modified")     return L"\u4FEE\u6539\u65E5\u671F";
-        if (k == "setup_title")      return L"\u5B89\u88C5 WinZ v4.1.0";
+        if (k == "setup_title")      return L"\u5B89\u88C5 WinZ v4.1.1";
         if (k == "setup_btn_in")     return L"\u7ACB\u5373\u5B89\u88C5";
-        if (k == "uninst_title")     return L"\u5378\u8F7D WinZ v4.1.0";
+        if (k == "uninst_title")     return L"\u5378\u8F7D WinZ v4.1.1";
         if (k == "uninst_btn")       return L"\u5378\u8F7D";
         if (k == "btn_cancel")       return L"\u53D6\u6D88";
         if (k == "btn_close")        return L"\u5173\u95ED";
@@ -248,9 +248,9 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "tb_update")        return L"\u66F4\u65B0";
         if (k == "col_name")         return L"\u540D\u7A31";
         if (k == "col_size")         return L"\u5927\u5C0F";
-        if (k == "setup_title")      return L"\u5B89\u88DD WinZ v4.1.0";
+        if (k == "setup_title")      return L"\u5B89\u88DD WinZ v4.1.1";
         if (k == "setup_btn_in")     return L"\u7ACB\u5373\u5B89\u88DD";
-        if (k == "uninst_title")     return L"\u89E3\u9664\u5B89\u88DD WinZ v4.1.0";
+        if (k == "uninst_title")     return L"\u89E3\u9664\u5B89\u88DD WinZ v4.1.1";
         if (k == "uninst_btn")       return L"\u89E3\u9664\u5B89\u88DD";
     } else if (l == L"ja") {
         if (k == "app_title")        return L"WinZ \u2014 \u66F8\u5EAB\u30DE\u30CD\u30FC\u30B8\u30E3\u30FC";
@@ -270,9 +270,9 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "col_ratio")        return L"\u5727\u7E2E\u7387";
         if (k == "col_type")         return L"\u7A2E\u985E";
         if (k == "col_modified")     return L"\u66F4\u65B0\u65E5\u6642";
-        if (k == "setup_title")      return L"WinZ v4.1.0 \u30BB\u30C3\u30C8\u30A2\u30C3\u30D7";
+        if (k == "setup_title")      return L"WinZ v4.1.1 \u30BB\u30C3\u30C8\u30A2\u30C3\u30D7";
         if (k == "setup_btn_in")     return L"\u30A4\u30F3\u30B9\u30C8\u30FC\u30EB";
-        if (k == "uninst_title")     return L"WinZ v4.1.0 \u30A2\u30F3\u30A4\u30F3\u30B9\u30C8\u30FC\u30EB";
+        if (k == "uninst_title")     return L"WinZ v4.1.1 \u30A2\u30F3\u30A4\u30F3\u30B9\u30C8\u30FC\u30EB";
         if (k == "uninst_btn")       return L"\u30A2\u30F3\u30A4\u30F3\u30B9\u30C8\u30FC\u30EB";
         if (k == "btn_cancel")       return L"\u30AD\u30E3\u30F3\u30BB\u30EB";
         if (k == "btn_close")        return L"\u9589\u3058\u308B";
@@ -289,9 +289,9 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "tb_update")        return L"\uC5C5\uB370\uC774\uD2B8";
         if (k == "col_name")         return L"\uC774\uB984";
         if (k == "col_size")         return L"\uD06C\uAE30";
-        if (k == "setup_title")      return L"WinZ v4.1.0 \uC124\uCE58";
+        if (k == "setup_title")      return L"WinZ v4.1.1 \uC124\uCE58";
         if (k == "setup_btn_in")     return L"\uC124\uCE58";
-        if (k == "uninst_title")     return L"WinZ v4.1.0 \uC81C\uAC70";
+        if (k == "uninst_title")     return L"WinZ v4.1.1 \uC81C\uAC70";
         if (k == "uninst_btn")       return L"\uC81C\uAC70";
     } else if (l == L"th") {
         if (k == "app_title")        return L"WinZ \u2014 \u0E42\u0E1B\u0E23\u0E41\u0E01\u0E23\u0E21\u0E1A\u0E35\u0E1A\u0E2D\u0E31\u0E14\u0E44\u0E1F\u0E25\u0E4C";
@@ -311,9 +311,9 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "col_ratio")        return L"\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E2A\u0E48\u0E27\u0E19";
         if (k == "col_type")         return L"\u0E0A\u0E19\u0E34\u0E14";
         if (k == "col_modified")     return L"\u0E41\u0E01\u0E49\u0E44\u0E02\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14";
-        if (k == "setup_title")      return L"\u0E15\u0E34\u0E14\u0E15\u0E31\u0E49\u0E07 WinZ v4.1.0";
+        if (k == "setup_title")      return L"\u0E15\u0E34\u0E14\u0E15\u0E31\u0E49\u0E07 WinZ v4.1.1";
         if (k == "setup_btn_in")     return L"\u0E15\u0E34\u0E14\u0E15\u0E31\u0E49\u0E07\u0E17\u0E31\u0E19\u0E17\u0E35";
-        if (k == "uninst_title")     return L"\u0E16\u0E2D\u0E19\u0E01\u0E32\u0E23\u0E15\u0E34\u0E14\u0E15\u0E31\u0E49\u0E07 WinZ v4.1.0";
+        if (k == "uninst_title")     return L"\u0E16\u0E2D\u0E19\u0E01\u0E32\u0E23\u0E15\u0E34\u0E14\u0E15\u0E31\u0E49\u0E07 WinZ v4.1.1";
         if (k == "uninst_btn")       return L"\u0E16\u0E2D\u0E19\u0E01\u0E32\u0E23\u0E15\u0E34\u0E14\u0E15\u0E31\u0E49\u0E07";
         if (k == "btn_cancel")       return L"\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01";
         if (k == "btn_close")        return L"\u0E1B\u0E34\u0E14";
@@ -335,9 +335,9 @@ inline std::wstring Tr(const std::wstring& lang, const char* key) {
         if (k == "col_ratio")        return L"\u0905\u0928\u0941\u092A\u093E\u0924";
         if (k == "col_type")         return L"\u092A\u094D\u0930\u0915\u093E\u0930";
         if (k == "col_modified")     return L"\u0938\u0902\u0936\u094B\u0927\u093F\u0924";
-        if (k == "setup_title")      return L"WinZ v4.1.0 \u0907\u0902\u0938\u094D\u091F\u0949\u0932\u0930";
+        if (k == "setup_title")      return L"WinZ v4.1.1 \u0907\u0902\u0938\u094D\u091F\u0949\u0932\u0930";
         if (k == "setup_btn_in")     return L"\u0907\u0902\u0938\u094D\u091F\u0949\u0932 \u0915\u0930\u0947\u0902";
-        if (k == "uninst_title")     return L"WinZ v4.1.0 \u0905\u0928\u0907\u0902\u0938\u094D\u091F\u0949\u0932";
+        if (k == "uninst_title")     return L"WinZ v4.1.1 \u0905\u0928\u0907\u0902\u0938\u094D\u091F\u0949\u0932";
         if (k == "uninst_btn")       return L"\u0905\u0928\u0907\u0902\u0938\u094D\u091F\u0949\u0932 \u0915\u0930\u0947\u0902";
         if (k == "btn_cancel")       return L"\u0930\u0926\u094D\u0926 \u0915\u0930\u0947\u0902";
         if (k == "btn_close")        return L"\u092C\u0902\u0926 \u0915\u0930\u0947\u0902";
