@@ -113,6 +113,11 @@ internal static class Program
         foreach (var spec in Specs)
         {
             GenerateIcoFile(Path.Combine(outDir, spec.FileName), spec);
+            if (spec.Archetype == IconArchetype.AppIcon)
+            {
+                using var png = RenderIconBitmap(256, spec);
+                png.Save(Path.Combine(outDir, "WinZ.png"), ImageFormat.Png);
+            }
         }
 
         Console.WriteLine($"Successfully generated {Specs.Length} multi-resolution icons (16..256px).");
@@ -200,38 +205,80 @@ internal static class Program
 
     private static void DrawWinZAppIcon(Graphics g, float s, FormatIconSpec spec)
     {
-        using (var shadow = new SolidBrush(Color.FromArgb(46, 0, 0, 0)))
-            FillRoundedRect(g, shadow, 22 * s, 214 * s, 212 * s, 24 * s, 12 * s);
+        // Soft ambient drop shadow
+        using (var shadow = new SolidBrush(Color.FromArgb(44, 15, 23, 42)))
+            FillRoundedRect(g, shadow, 20 * s, 26 * s, 216 * s, 216 * s, 54 * s);
 
-        DrawBook(g, s, 26, 152, 204, 56, spec.Accent);
-        DrawBook(g, s, 26, 92, 204, 56, spec.Secondary);
-        DrawBook(g, s, 26, 32, 204, 56, spec.Primary);
+        // Modern Windows 11 Fluent squircle tile: Deep Indigo -> Royal Blue -> Vivid Cyan
+        RectangleF tile = new(16 * s, 14 * s, 224 * s, 224 * s);
+        using (var bg = new LinearGradientBrush(tile,
+            Color.FromArgb(30, 58, 138), Color.FromArgb(6, 182, 212), 42f))
+        {
+            var cb = new ColorBlend(3)
+            {
+                Colors = [Color.FromArgb(30, 58, 138), Color.FromArgb(37, 99, 235), Color.FromArgb(6, 182, 212)],
+                Positions = [0f, 0.52f, 1f]
+            };
+            bg.InterpolationColors = cb;
+            FillRoundedRect(g, bg, tile.X, tile.Y, tile.Width, tile.Height, 52 * s);
+        }
 
-        // Leather belt + brushed gold buckle
-        float sx = 104 * s, sw = 48 * s;
-        using (var strap = new LinearGradientBrush(new RectangleF(sx, 22 * s, sw, 194 * s),
-            Color.FromArgb(132, 78, 38), Color.FromArgb(80, 44, 18), LinearGradientMode.Horizontal))
-            FillRoundedRect(g, strap, sx, 22 * s, sw, 194 * s, 9 * s);
+        // Subtle glass sheen arc at top-left
+        using (var sheenPath = CreateRoundedRectPath(tile.X + 2 * s, tile.Y + 2 * s, tile.Width - 4 * s, tile.Height * 0.52f, 50 * s))
+        using (var sheen = new LinearGradientBrush(new RectangleF(tile.X, tile.Y, tile.Width, tile.Height * 0.55f),
+            Color.FromArgb(52, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), LinearGradientMode.Vertical))
+        {
+            g.FillPath(sheen, sheenPath);
+        }
 
-        float bx = 94 * s, by = 94 * s, bw = 68 * s, bh = 58 * s;
-        using (var gold = new LinearGradientBrush(new RectangleF(bx, by, bw, bh),
-            Color.FromArgb(255, 236, 128), Color.FromArgb(204, 140, 16), LinearGradientMode.Vertical))
-            FillRoundedRect(g, gold, bx, by, bw, bh, 11 * s);
-        using (var inner = new SolidBrush(Color.FromArgb(94, 54, 24)))
-            FillRoundedRect(g, inner, bx + 13 * s, by + 13 * s, bw - 26 * s, bh - 26 * s, 5 * s);
-        using (var pin = new SolidBrush(Color.FromArgb(255, 228, 102)))
-            FillRoundedRect(g, pin, bx + 28 * s, by + 8 * s, 12 * s, bh - 16 * s, 4 * s);
+        // Crisp inner glass rim
+        using (var rimPen = new Pen(Color.FromArgb(72, 255, 255, 255), 3f * s))
+            DrawRoundedRect(g, rimPen, tile.X + 2 * s, tile.Y + 2 * s, tile.Width - 4 * s, tile.Height - 4 * s, 50 * s);
 
-        // Sleek electric-blue Z medallion
-        float mx = 164 * s, my = 160 * s, mr = 76 * s;
-        using (var med = new LinearGradientBrush(new RectangleF(mx, my, mr, mr),
-            Color.FromArgb(36, 142, 246), Color.FromArgb(16, 72, 164), LinearGradientMode.Vertical))
-            g.FillEllipse(med, mx, my, mr, mr);
-        using (var rim = new Pen(Color.White, 4.5f * s))
-            g.DrawEllipse(rim, mx, my, mr, mr);
-        using var font = new Font("Segoe UI", 44 * s, FontStyle.Bold, GraphicsUnit.Pixel);
-        using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-        g.DrawString("Z", font, Brushes.White, new RectangleF(mx, my + 2 * s, mr, mr), sf);
+        // Soft shadow behind the geometric Z mark
+        using (var zShadow = new SolidBrush(Color.FromArgb(52, 15, 23, 42)))
+        {
+            FillRoundedRect(g, zShadow, 58 * s, 64 * s, 144 * s, 30 * s, 14 * s);
+            FillRoundedRect(g, zShadow, 58 * s, 166 * s, 144 * s, 30 * s, 14 * s);
+        }
+
+        // Diagonal golden-amber zipper ribbon forming the spine of the "Z"
+        PointF[] diag =
+        [
+            new(152 * s, 72 * s),
+            new(190 * s, 72 * s),
+            new(104 * s, 178 * s),
+            new(66 * s, 178 * s),
+        ];
+        using (var gold = new LinearGradientBrush(new RectangleF(60 * s, 64 * s, 140 * s, 126 * s),
+            Color.FromArgb(253, 224, 71), Color.FromArgb(245, 158, 11), LinearGradientMode.Vertical))
+        {
+            g.FillPolygon(gold, diag);
+        }
+
+        // Precision zipper-tooth accents along the diagonal spine
+        using (var notchBrush = new SolidBrush(Color.FromArgb(165, 255, 255, 255)))
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                float t = 0.24f + i * 0.17f;
+                float nx = (176 * (1 - t) + 78 * t) * s;
+                float ny = (72 * (1 - t) + 182 * t) * s;
+                FillRoundedRect(g, notchBrush, nx - 10 * s, ny - 3.5f * s, 20 * s, 7 * s, 3.5f * s);
+            }
+        }
+
+        // Top & bottom crisp white compression bars completing the bold "Z"
+        using (var barGrad = new LinearGradientBrush(new RectangleF(56 * s, 58 * s, 144 * s, 136 * s),
+            Color.White, Color.FromArgb(224, 242, 254), LinearGradientMode.Vertical))
+        {
+            FillRoundedRect(g, barGrad, 56 * s, 58 * s, 144 * s, 30 * s, 14 * s);
+            FillRoundedRect(g, barGrad, 56 * s, 162 * s, 144 * s, 30 * s, 14 * s);
+        }
+
+        // Small compression-slider accent pill on top-right of the Z
+        using (var slider = new SolidBrush(Color.FromArgb(250, 204, 21)))
+            FillRoundedRect(g, slider, 174 * s, 65 * s, 18 * s, 16 * s, 7 * s);
     }
 
     private static void DrawFluentDocumentBase(Graphics g, float s, FormatIconSpec spec)
