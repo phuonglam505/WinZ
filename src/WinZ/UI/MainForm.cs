@@ -101,7 +101,9 @@ public sealed class MainForm : Form
         _splitContainer = new SplitContainer
         {
             Dock = DockStyle.Fill,
-            SplitterDistance = 230,
+            FixedPanel = FixedPanel.Panel1,
+            Panel1MinSize = 140,
+            Panel2MinSize = 320,
             BorderStyle = BorderStyle.Fixed3D
         };
 
@@ -189,6 +191,15 @@ public sealed class MainForm : Form
         LocalizationManager.LanguageChanged += ApplyLocalization;
         ApplyLocalization();
         PopulateDriveTree();
+
+        Load += (_, _) =>
+        {
+            int desired = Math.Min(210, Math.Max(150, ClientSize.Width / 5));
+            if (ClientSize.Width > desired + _splitContainer.Panel2MinSize)
+            {
+                _splitContainer.SplitterDistance = desired;
+            }
+        };
 
         Shown += async (_, _) =>
         {

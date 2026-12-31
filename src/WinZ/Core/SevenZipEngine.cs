@@ -257,7 +257,11 @@ public static partial class SevenZipEngine
         {
             if (current == null || string.IsNullOrEmpty(current.FullPath)) return;
 
-            string normalized = current.FullPath.Replace('/', '\\').TrimEnd('\\');
+            string normalized = current.FullPath.Replace('/', '\\').Trim();
+            while (normalized.StartsWith(".\\", StringComparison.Ordinal))
+                normalized = normalized[2..];
+            normalized = normalized.Trim('\\');
+            if (string.IsNullOrEmpty(normalized)) { current = null; return; }
             current.FullPath = normalized;
             int lastSlash = normalized.LastIndexOf('\\');
             if (lastSlash >= 0)
