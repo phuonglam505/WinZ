@@ -32,6 +32,7 @@
             </MenuItem>
             <MenuItem Header="_Trợ giúp">
                 <MenuItem Header="Thông tin tệp nén (Alt+I)" Click="OnInfoClick"/>
+                <MenuItem Header="Kiểm tra cập nhật từ GitHub..." Click="OnCheckUpdateClick"/>
                 <MenuItem Header="Giới thiệu WinZ..." Click="OnAboutClick"/>
             </MenuItem>
         </Menu>

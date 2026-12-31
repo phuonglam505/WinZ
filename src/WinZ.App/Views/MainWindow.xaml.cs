@@ -13,6 +13,7 @@ using WinZ.Core.Engine;
 using WinZ.Core.Localization;
 using WinZ.Core.Settings;
 using WinZ.Core.Shell;
+using WinZ.Core.Update;
 
 namespace WinZ.App.Views;
 
@@ -64,6 +65,9 @@ public partial class MainWindow : Window
                 await NavigateToPathAsync(initialPath);
             else
                 RenderCurrentList();
+
+            // Silent background update check on GitHub
+            _ = CheckForUpdatesAsync(silentIfUpToDate: true);
         };
 
         Closed += (_, _) => LocalizationService.LanguageChanged -= ApplyLocalization;
@@ -697,14 +701,67 @@ public partial class MainWindow : Window
     private void OnContextMenuSettingsClick(object sender, RoutedEventArgs e) => new SettingsDialog(1) { Owner = this }.ShowDialog();
     private void OnLanguageSettingsClick(object sender, RoutedEventArgs e) => new SettingsDialog(2) { Owner = this }.ShowDialog();
 
+    private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
+    {
+        await CheckForUpdatesAsync(silentIfUpToDate: false);
+    }
+
+    private async Task CheckForUpdatesAsync(bool silentIfUpToDate)
+    {
+        try
+        {
+            var info = await GitHubUpdateService.CheckForUpdateAsync();
+            if (info == null)
+            {
+                if (!silentIfUpToDate)
+                    MessageBox.Show(this, "Không thể kết nối GitHub để kiểm tra cập nhật lúc này.", "WinZ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (!info.IsUpdateAvailable)
+            {
+                if (!silentIfUpToDate)
+                    MessageBox.Show(this, $"Bạn đang sử dụng phiên bản mới nhất (v{GitHubUpdateService.GetCurrentVersion()}).", "Cập nhật WinZ", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var choice = MessageBox.Show(
+                this,
+                $"Đã có phiên bản mới: WinZ {info.TagName} (bạn đang dùng v{GitHubUpdateService.GetCurrentVersion()}).\n\nBạn có muốn tải về và cập nhật tự động ngay bây giờ không?",
+                "Cập nhật WinZ mới",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+
+            if (choice == MessageBoxResult.Yes)
+            {
+                if (!string.IsNullOrEmpty(info.DownloadUrl))
+                {
+                    var res = ProgressDialog.Run(this, "Đang tải bản cập nhật WinZ...", $"Tải xuống WinZ {info.TagName} từ GitHub", null,
+                        (p, ct) => GitHubUpdateService.DownloadAndLaunchInstallerAsync(info.DownloadUrl, p, ct));
+                    if (res.Success) Close();
+                    else MessageBox.Show(this, $"Tải cập nhật thất bại:\n{res.ErrorMessage}", "WinZ", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+                else
+                {
+                    Process.Start(new ProcessStartInfo(info.ReleasePageUrl) { UseShellExecute = true });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!silentIfUpToDate)
+                MessageBox.Show(this, $"Lỗi khi kiểm tra cập nhật:\n{ex.Message}", "WinZ", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void OnAboutClick(object sender, RoutedEventArgs e)
     {
         MessageBox.Show(this,
-            "WinZ v2.0.0 (WPF .NET 9 Fluent)\n\n" +
+            $"WinZ v{GitHubUpdateService.GetCurrentVersion()} (WPF .NET 9 Fluent)\n\n" +
             "• Giao diện hiện đại theo hệ thống Windows 10/11 (Sáng/Tối + Mica).\n" +
             "• Lõi nén/giải nén mã nguồn mở 7-Zip (LGPL), chống Zip Slip & hỗ trợ đường dẫn dài >260 ký tự.\n" +
-            "• Xem nhanh ảnh/văn bản trong tệp nén, tạm dừng/tiếp tục kèm tốc độ MB/s.\n" +
-            "• 22 biểu tượng định dạng nén, trình đơn chuột phải 0ms & 16 ngôn ngữ.",
+            "• Xem nhanh ảnh/văn bản trong tệp nén, hiển thị tốc độ MB/s, ETA, tạm dừng/tiếp tục.\n" +
+            "• 60 biểu tượng định dạng nén/ISO/máy ảo, trình đơn chuột phải 0ms, tự động cập nhật GitHub & 16 ngôn ngữ.",
             "Giới thiệu WinZ", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

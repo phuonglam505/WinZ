@@ -197,16 +197,21 @@ public sealed partial class SevenZipService
         IProgress<TransferProgress>? progress = null,
         CancellationToken ct = default)
     {
-        // Pre-flight Zip Slip validation!
+        // Pre-flight Zip Slip validation + compute real totalBytes for accurate MB/s & ETA!
+        long totalBytes = options.ExpectedTotalBytes;
         if (options.SpecificEntries is { Count: > 0 })
         {
             ArchiveSecurity.ValidateAllEntries(options.OutputDirectory, options.SpecificEntries);
         }
         else
         {
-            var (entries, _) = await ListArchiveAsync(options.ArchivePath, options.Password, ct);
+            var (entries, summary) = await ListArchiveAsync(options.ArchivePath, options.Password, ct);
             ArchiveSecurity.ValidateAllEntries(options.OutputDirectory, entries.Select(e => e.FullPath));
+            if (totalBytes <= 0)
+                totalBytes = summary.TotalUncompressedSize > 0 ? summary.TotalUncompressedSize : summary.PhysicalSize;
         }
+        if (totalBytes <= 0 && File.Exists(options.ArchivePath))
+            totalBytes = new FileInfo(options.ArchivePath).Length;
 
         string exe = RequireExecutable();
         string safeDest = LongPathHelper.ToExtendedPath(options.OutputDirectory);
@@ -237,7 +242,7 @@ public sealed partial class SevenZipService
         if (options.SpecificEntries is { Count: > 0 })
             args.AddRange(options.SpecificEntries);
 
-        return await RunWithProgressAsync(exe, args, null, options.ExpectedTotalBytes, progress, ct);
+        return await RunWithProgressAsync(exe, args, null, totalBytes, progress, ct);
     }
 
     public async Task<OperationResult> TestArchiveAsync(
