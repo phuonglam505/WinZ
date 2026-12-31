@@ -24,7 +24,7 @@ public sealed class AddArchiveDialog : Form
         _sourcePaths = sourcePaths;
         _workingDir = defaultOutputDir;
 
-        Text = "Tên tệp nén và tham số (WinZ)";
+        Text = "Tên tệp nén và tùy chọn nén";
         Size = new Size(520, 415);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -33,7 +33,7 @@ public sealed class AddArchiveDialog : Form
         Font = new Font("Segoe UI", 9f);
 
         // Archive Name
-        var lblName = new Label { Text = "Tên tệp nén (Archive name):", Location = new Point(16, 14), AutoSize = true };
+        var lblName = new Label { Text = "Tên tệp nén:", Location = new Point(16, 14), AutoSize = true };
         _txtArchivePath = new TextBox
         {
             Text = Path.Combine(defaultOutputDir, suggestedBaseName + ".7z"),
@@ -46,7 +46,7 @@ public sealed class AddArchiveDialog : Form
         // Format & Compression group
         var grpFormat = new GroupBox
         {
-            Text = "Định dạng & Mức độ nén (7-Zip Engine)",
+            Text = "Định dạng & Mức độ nén (Lõi 7-Zip)",
             Location = new Point(16, 72),
             Size = new Size(476, 125)
         };
@@ -70,16 +70,16 @@ public sealed class AddArchiveDialog : Form
             DropDownStyle = ComboBoxStyle.DropDownList
         };
         _cmbLevel.Items.AddRange([
-            "0 - Store (Không nén)",
-            "1 - Fastest (Rất nhanh)",
-            "3 - Fast (Nhanh)",
-            "5 - Normal (Bình thường)",
-            "7 - Maximum (Tối đa)",
-            "9 - Ultra (Siêu nén)"
+            "0 - Không nén (Lưu trữ)",
+            "1 - Rất nhanh",
+            "3 - Nhanh",
+            "5 - Bình thường",
+            "7 - Tối đa",
+            "9 - Siêu nén"
         ]);
         _cmbLevel.SelectedIndex = 3;
 
-        var lblSplit = new Label { Text = "Chia nhỏ tệp (Split):", Location = new Point(14, 92), AutoSize = true };
+        var lblSplit = new Label { Text = "Chia nhỏ tệp:", Location = new Point(14, 92), AutoSize = true };
         _cmbSplit = new ComboBox
         {
             Location = new Point(130, 88),
@@ -90,8 +90,8 @@ public sealed class AddArchiveDialog : Form
 
         _chkSolid = new CheckBox
         {
-            Text = "Nén khối (Solid archive)",
-            Location = new Point(280, 26),
+            Text = "Nén khối đặc (tối ưu dung lượng)",
+            Location = new Point(275, 26),
             AutoSize = true,
             Checked = true
         };
@@ -140,7 +140,7 @@ public sealed class AddArchiveDialog : Form
         // OK / Cancel
         var btnOk = new Button
         {
-            Text = "Bắt đầu nén (OK)",
+            Text = "Bắt đầu nén",
             Location = new Point(276, 334),
             Size = new Size(120, 32),
             DialogResult = DialogResult.OK

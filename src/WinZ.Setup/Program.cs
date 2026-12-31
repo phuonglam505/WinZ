@@ -51,7 +51,7 @@ internal sealed class SetupForm : Form
 
     public SetupForm()
     {
-        Text = "Cài đặt WinZ Archiver v1.0.0";
+        Text = "Cài đặt WinZ v1.0.0";
         Size = new Size(560, 470);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -70,7 +70,7 @@ internal sealed class SetupForm : Form
         };
         var lblTitle = new Label
         {
-            Text = "WinZ Archiver v1.0.0",
+            Text = "WinZ v1.0.0",
             ForeColor = Color.White,
             Font = new Font("Segoe UI", 16f, FontStyle.Bold),
             Location = new Point(20, 12),
@@ -78,7 +78,7 @@ internal sealed class SetupForm : Form
         };
         var lblSub = new Label
         {
-            Text = "Lõi mã nguồn mở 7-Zip • Giao diện WinRAR • 22 Icon định dạng • 16 Ngôn ngữ",
+            Text = "Lõi mã nguồn mở 7-Zip • Giao diện quen thuộc • 22 Biểu tượng • 16 Ngôn ngữ",
             ForeColor = Color.FromArgb(212, 228, 255),
             Font = new Font("Segoe UI", 9f),
             Location = new Point(22, 46),
@@ -87,7 +87,7 @@ internal sealed class SetupForm : Form
         banner.Controls.AddRange([lblTitle, lblSub]);
 
         // Language
-        var lblLang = new Label { Text = "Ngôn ngữ giao diện (Language):", Location = new Point(20, 94), AutoSize = true };
+        var lblLang = new Label { Text = "Ngôn ngữ giao diện:", Location = new Point(20, 94), AutoSize = true };
         _cmbLang = new ComboBox
         {
             Location = new Point(210, 90),
@@ -122,28 +122,28 @@ internal sealed class SetupForm : Form
 
         _chkResetIcons = new CheckBox
         {
-            Text = "Đặt lại Icon & liên kết toàn bộ định dạng nén (.zip, .rar, .7z, .tar, .iso, .gz...)",
+            Text = "Đặt lại biểu tượng & liên kết toàn bộ định dạng nén (.zip, .rar, .7z, .tar, .iso...)",
             Location = new Point(14, 24),
             Size = new Size(480, 22),
             Checked = true
         };
         _chkWin10Menu = new CheckBox
         {
-            Text = "Tích hợp menu chuột phải truyền thống Windows 10 (gộp gọn WinZ ►)",
+            Text = "Tích hợp trình đơn chuột phải truyền thống Windows 10 (gộp gọn WinZ ►)",
             Location = new Point(14, 50),
             Size = new Size(480, 22),
             Checked = true
         };
         _chkWin11Direct = new CheckBox
         {
-            Text = "Windows 11: Bật menu chuột phải đầy đủ trực tiếp (không cần 'Show more options')",
+            Text = "Windows 11: Bật trình đơn chuột phải đầy đủ trực tiếp ngay khi nhấp phải",
             Location = new Point(14, 76),
             Size = new Size(480, 22),
             Checked = false
         };
         _chkShortcuts = new CheckBox
         {
-            Text = "Tạo biểu tượng trên Desktop và Start Menu",
+            Text = "Tạo lối tắt trên Màn hình chính và Trình đơn Bắt đầu",
             Location = new Point(14, 102),
             Size = new Size(480, 22),
             Checked = true
@@ -164,7 +164,7 @@ internal sealed class SetupForm : Form
         // Buttons
         _btnInstall = new Button
         {
-            Text = "Cài đặt ngay (Install)",
+            Text = "Cài đặt ngay",
             Location = new Point(290, 400),
             Size = new Size(140, 30),
             Font = new Font("Segoe UI", 9f, FontStyle.Bold)

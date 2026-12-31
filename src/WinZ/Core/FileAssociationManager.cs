@@ -148,9 +148,17 @@ public static class FileAssociationManager
                     {
                         openCmd.SetValue("", $"\"{exePath}\" \"%1\"");
                     }
+
+                    if (registerContextMenu)
+                    {
+                        if (menuStyle == ContextMenuStyle.Cascading)
+                            WriteArchiveCascadingMenu(progKey, exePath, appIcon);
+                        else
+                            WriteArchiveFlatMenu(progKey, exePath, appIcon);
+                    }
                 }
 
-                // Clean any old SystemFileAssociations keys to avoid duplicates
+                // Clean any old SystemFileAssociations keys to avoid duplicates & slowness
                 UnregisterSystemFileAssociationMenu(ext);
 
                 using (var extKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ext}"))
@@ -210,18 +218,22 @@ public static class FileAssociationManager
         RefreshShellIcons();
     }
 
-    private static string BuildArchiveAppliesToFilter()
-    {
-        return string.Join(" OR ", FormatCatalog.All.Select(f => $"System.FileExtension:=\"{f.Extension}\""));
-    }
+    // Built-in Windows ProgIDs that frequently own .zip / .7z / .rar / .iso via UserChoice.
+    // Registering directly on these ProgIDs is instant (0ms, no AQS AppliesTo property query on large files/ISOs!)
+    // and never duplicates WinZ.Archive.<ext> because Explorer only queries the single active ProgID.
+    private static readonly string[] BuiltInArchiveProgIds =
+    [
+        "CompressedFolder",
+        "ArchiveFolder",
+        "Windows.IsoFile"
+    ];
 
-    private static void WriteArchiveCascadingMenu(RegistryKey parentKey, string exePath, string appIcon, string? appliesTo = null)
+    private static void WriteArchiveCascadingMenu(RegistryKey parentKey, string exePath, string appIcon)
     {
         using var root = parentKey.CreateSubKey(@"shell\WinZ_ExtractMenu");
-        root.SetValue("MUIVerb", "WinZ - " + LocalizationManager.T("TbExtract"));
+        root.SetValue("MUIVerb", LocalizationManager.T("CtxExtractGroup"));
         root.SetValue("Icon", $"\"{appIcon}\",0");
         root.SetValue("SubCommands", "");
-        if (!string.IsNullOrEmpty(appliesTo)) root.SetValue("AppliesTo", appliesTo);
 
         AddSubCommand(root, "01_ExtractHere", LocalizationManager.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"");
         AddSubCommand(root, "02_ExtractFolder", LocalizationManager.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"");
@@ -229,11 +241,11 @@ public static class FileAssociationManager
         AddSubCommand(root, "04_Open", LocalizationManager.T("CtxOpen"), appIcon, $"\"{exePath}\" \"%1\"");
     }
 
-    private static void WriteArchiveFlatMenu(RegistryKey parentKey, string exePath, string appIcon, string? appliesTo = null)
+    private static void WriteArchiveFlatMenu(RegistryKey parentKey, string exePath, string appIcon)
     {
-        AddDirectVerb(parentKey, @"shell\WinZ_ExtractHere", LocalizationManager.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"", appliesTo);
-        AddDirectVerb(parentKey, @"shell\WinZ_ExtractFolder", LocalizationManager.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"", appliesTo);
-        AddDirectVerb(parentKey, @"shell\WinZ_ExtractFiles", LocalizationManager.T("CtxExtract"), appIcon, $"\"{exePath}\" --extract \"%1\"", appliesTo);
+        AddDirectVerb(parentKey, @"shell\WinZ_ExtractHere", LocalizationManager.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"");
+        AddDirectVerb(parentKey, @"shell\WinZ_ExtractFolder", LocalizationManager.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"");
+        AddDirectVerb(parentKey, @"shell\WinZ_ExtractFiles", LocalizationManager.T("CtxExtract"), appIcon, $"\"{exePath}\" --extract \"%1\"");
     }
 
     private static void UnregisterSystemFileAssociationMenu(string ext)
@@ -270,17 +282,14 @@ public static class FileAssociationManager
             }
         }
 
-        // Register Extract menu under *\shell with AppliesTo filter so it ALWAYS appears
-        // on archive files (.zip, .7z, .rar, ...) even when Windows 11 owns CompressedFolder / ArchiveFolder!
-        string appliesTo = BuildArchiveAppliesToFilter();
-        using var starRoot = Registry.CurrentUser.CreateSubKey(@"Software\Classes\*");
-        if (style == ContextMenuStyle.Cascading)
+        // Register Extract menu directly on Windows built-in archive ProgIDs (instant 0ms, zero file scanning!)
+        foreach (string builtInProgId in BuiltInArchiveProgIds)
         {
-            WriteArchiveCascadingMenu(starRoot, exePath, appIcon, appliesTo);
-        }
-        else
-        {
-            WriteArchiveFlatMenu(starRoot, exePath, appIcon, appliesTo);
+            using var progKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{builtInProgId}");
+            if (style == ContextMenuStyle.Cascading)
+                WriteArchiveCascadingMenu(progKey, exePath, appIcon);
+            else
+                WriteArchiveFlatMenu(progKey, exePath, appIcon);
         }
     }
 
@@ -293,12 +302,11 @@ public static class FileAssociationManager
         cmd.SetValue("", command);
     }
 
-    private static void AddDirectVerb(RegistryKey parent, string subKey, string label, string iconPath, string command, string? appliesTo = null)
+    private static void AddDirectVerb(RegistryKey parent, string subKey, string label, string iconPath, string command)
     {
         using var verb = parent.CreateSubKey(subKey);
         verb.SetValue("", label);
         verb.SetValue("Icon", $"\"{iconPath}\",0");
-        if (!string.IsNullOrEmpty(appliesTo)) verb.SetValue("AppliesTo", appliesTo);
         using var cmd = verb.CreateSubKey("command");
         cmd.SetValue("", command);
     }
@@ -315,6 +323,15 @@ public static class FileAssociationManager
             foreach (string verb in verbs)
             {
                 try { Registry.CurrentUser.DeleteSubKeyTree($@"{target}\{verb}", false); } catch { }
+            }
+        }
+
+        string[] extractVerbs = ["WinZ_ExtractMenu", "WinZ_ExtractHere", "WinZ_ExtractFolder", "WinZ_ExtractFiles"];
+        foreach (string builtInProgId in BuiltInArchiveProgIds)
+        {
+            foreach (string verb in extractVerbs)
+            {
+                try { Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{builtInProgId}\shell\{verb}", false); } catch { }
             }
         }
     }

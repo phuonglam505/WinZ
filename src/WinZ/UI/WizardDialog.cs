@@ -16,7 +16,7 @@ public sealed class WizardDialog : Form
 
     public WizardDialog()
     {
-        Text = "Trình hướng dẫn nhanh - WinZ Wizard";
+        Text = "Hướng dẫn nhanh - WinZ";
         Size = new Size(440, 235);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

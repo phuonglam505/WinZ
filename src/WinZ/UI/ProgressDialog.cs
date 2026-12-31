@@ -34,7 +34,7 @@ public sealed class ProgressDialog : Form
 
         _lblStatus = new Label
         {
-            Text = "Đang khởi tạo 7-Zip engine...",
+            Text = "Đang khởi tạo lõi nén 7-Zip...",
             Location = new Point(16, 40),
             Size = new Size(375, 22),
             AutoEllipsis = true
@@ -60,7 +60,7 @@ public sealed class ProgressDialog : Form
 
         _btnCancel = new Button
         {
-            Text = "Hủy bỏ (Cancel)",
+            Text = "Hủy bỏ",
             Location = new Point(332, 108),
             Size = new Size(116, 30)
         };

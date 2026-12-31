@@ -24,7 +24,7 @@ public sealed class ExtractDialog : Form
         _archivePath = archivePath;
         _specificEntries = specificEntries;
 
-        Text = "Đường dẫn và tùy chọn giải nén (WinZ)";
+        Text = "Đường dẫn và tùy chọn giải nén";
         Size = new Size(510, 355);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -32,7 +32,7 @@ public sealed class ExtractDialog : Form
         StartPosition = FormStartPosition.CenterParent;
         Font = new Font("Segoe UI", 9f);
 
-        var lblDest = new Label { Text = "Thư mục đích (Destination path):", Location = new Point(16, 14), AutoSize = true };
+        var lblDest = new Label { Text = "Thư mục đích:", Location = new Point(16, 14), AutoSize = true };
         _txtDestPath = new TextBox
         {
             Text = defaultDestDir,
@@ -56,12 +56,12 @@ public sealed class ExtractDialog : Form
         // Overwrite mode
         var grpOverwrite = new GroupBox
         {
-            Text = "Chế độ ghi đè (Overwrite mode)",
+            Text = "Chế độ ghi đè tệp trùng",
             Location = new Point(16, 72),
             Size = new Size(235, 134)
         };
-        _rbOverwrite = new RadioButton { Text = "Ghi đè không hỏi (Overwrite all)", Location = new Point(12, 24), AutoSize = true, Checked = true };
-        _rbSkip = new RadioButton { Text = "Bỏ qua tệp đã có (Skip existing)", Location = new Point(12, 50), AutoSize = true };
+        _rbOverwrite = new RadioButton { Text = "Ghi đè tất cả không hỏi", Location = new Point(12, 24), AutoSize = true, Checked = true };
+        _rbSkip = new RadioButton { Text = "Bỏ qua tệp đã tồn tại", Location = new Point(12, 50), AutoSize = true };
         _rbRenameNew = new RadioButton { Text = "Tự đổi tên tệp mới", Location = new Point(12, 76), AutoSize = true };
         _rbRenameOld = new RadioButton { Text = "Tự đổi tên tệp cũ", Location = new Point(12, 102), AutoSize = true };
         grpOverwrite.Controls.AddRange([_rbOverwrite, _rbSkip, _rbRenameNew, _rbRenameOld]);
@@ -98,7 +98,7 @@ public sealed class ExtractDialog : Form
 
         var btnOk = new Button
         {
-            Text = "Giải nén (OK)",
+            Text = "Giải nén",
             Location = new Point(276, 268),
             Size = new Size(110, 32),
             DialogResult = DialogResult.OK

@@ -54,9 +54,9 @@ public sealed class IntegrationDialog : Form
             GridLines = true,
             SmallImageList = _iconList
         };
-        _lvFormats.Columns.Add("Format", 105);
-        _lvFormats.Columns.Add("Description", 270);
-        _lvFormats.Columns.Add("Icon", 130);
+        _lvFormats.Columns.Add(LocalizationManager.T("IntColFormat"), 105);
+        _lvFormats.Columns.Add(LocalizationManager.T("IntColDesc"), 270);
+        _lvFormats.Columns.Add(LocalizationManager.T("IntColIcon"), 130);
         PopulateFormats();
 
         var btnSelectAll = new Button { Text = LocalizationManager.T("BtnSelectAll"), Location = new Point(12, 356), Size = new Size(110, 28) };

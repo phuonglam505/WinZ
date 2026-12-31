@@ -231,31 +231,31 @@ public sealed class MainForm : Form
     {
         var ms = new MenuStrip();
 
-        var mFile = new ToolStripMenuItem("&Tệp (File)");
+        var mFile = new ToolStripMenuItem("&Tệp");
         mFile.DropDownItems.Add("Mở tệp nén... (Ctrl+O)", null, async (_, _) => await OpenArchiveDialogAsync());
         mFile.DropDownItems.Add("Đóng tệp nén", null, async (_, _) => { CloseArchiveState(); await RefreshCurrentViewAsync(); });
         mFile.DropDownItems.Add(new ToolStripSeparator());
-        mFile.DropDownItems.Add("Mở thư mục hiện tại trong Explorer", null, (_, _) => OpenInExplorer(_currentFolder));
+        mFile.DropDownItems.Add("Mở thư mục hiện tại", null, (_, _) => OpenInExplorer(_currentFolder));
         mFile.DropDownItems.Add(new ToolStripSeparator());
         mFile.DropDownItems.Add("Thoát (Alt+F4)", null, (_, _) => Close());
 
-        var mCommands = new ToolStripMenuItem("&Lệnh (Commands)");
+        var mCommands = new ToolStripMenuItem("&Lệnh");
         mCommands.DropDownItems.Add("Thêm tệp vào tệp nén... (Alt+A)", null, async (_, _) => await CommandAddAsync());
         mCommands.DropDownItems.Add("Giải nén đến thư mục... (Alt+E)", null, async (_, _) => await CommandExtractAsync());
         mCommands.DropDownItems.Add("Kiểm tra tệp nén (Alt+T)", null, (_, _) => CommandTest());
         mCommands.DropDownItems.Add("Xem tệp (Alt+V)", null, async (_, _) => await CommandViewAsync());
         mCommands.DropDownItems.Add("Xóa (Delete)", null, async (_, _) => await CommandDeleteAsync());
 
-        var mTools = new ToolStripMenuItem("&Công cụ (Tools)");
-        mTools.DropDownItems.Add("Trình hướng dẫn nhanh (Wizard)", null, async (_, _) => await CommandWizardAsync());
+        var mTools = new ToolStripMenuItem("&Công cụ");
+        mTools.DropDownItems.Add("Hướng dẫn nhanh", null, async (_, _) => await CommandWizardAsync());
         mTools.DropDownItems.Add("Tìm tệp trong tệp nén (F3)", null, (_, _) => CommandFind());
         mTools.DropDownItems.Add("Thông tin tệp nén (Alt+I)", null, (_, _) => CommandInfo());
 
-        var mOptions = new ToolStripMenuItem("&Cài đặt (Options)");
-        mOptions.DropDownItems.Add("Tích hợp Windows, Menu chuột phải && Icon...", null, (_, _) => OpenIntegrationDialog(0));
-        mOptions.DropDownItems.Add("Cài đặt Menu chuột phải (Win 10 / Win 11)...", null, (_, _) => OpenIntegrationDialog(1));
+        var mOptions = new ToolStripMenuItem("&Cài đặt");
+        mOptions.DropDownItems.Add("Tích hợp hệ thống, Trình đơn chuột phải && Biểu tượng...", null, (_, _) => OpenIntegrationDialog(0));
+        mOptions.DropDownItems.Add("Cài đặt trình đơn chuột phải (Win 10 / Win 11)...", null, (_, _) => OpenIntegrationDialog(1));
 
-        var mLang = new ToolStripMenuItem("Ngôn ngữ (Language)");
+        var mLang = new ToolStripMenuItem("Ngôn ngữ");
         foreach (var lang in LocalizationManager.SupportedLanguages)
         {
             string code = lang.Code;
@@ -279,7 +279,7 @@ public sealed class MainForm : Form
         toggleTree.CheckedChanged += (_, _) => _splitContainer.Panel1Collapsed = !toggleTree.Checked;
         mOptions.DropDownItems.Add(toggleTree);
 
-        var mHelp = new ToolStripMenuItem("&Trợ giúp (Help)");
+        var mHelp = new ToolStripMenuItem("&Trợ giúp");
         mHelp.DropDownItems.Add("Giới thiệu WinZ...", null, (_, _) => ShowAboutDialog());
 
         ms.Items.AddRange([mFile, mCommands, mTools, mOptions, mHelp]);
@@ -331,12 +331,12 @@ public sealed class MainForm : Form
         var cms = new ContextMenuStrip();
         cms.Items.Add("Mở / Xem tệp", null, async (_, _) => await CommandViewAsync());
         cms.Items.Add(new ToolStripSeparator());
-        cms.Items.Add("Thêm vào tệp nén... (Add)", null, async (_, _) => await CommandAddAsync());
-        cms.Items.Add("Giải nén đến thư mục... (Extract To)", null, async (_, _) => await CommandExtractAsync());
-        cms.Items.Add("Giải nén tại đây (Extract Here)", null, async (_, _) => await CommandExtractHereAsync());
+        cms.Items.Add("Thêm vào tệp nén...", null, async (_, _) => await CommandAddAsync());
+        cms.Items.Add("Giải nén đến thư mục...", null, async (_, _) => await CommandExtractAsync());
+        cms.Items.Add("Giải nén tại đây", null, async (_, _) => await CommandExtractHereAsync());
         cms.Items.Add(new ToolStripSeparator());
-        cms.Items.Add("Kiểm tra tệp nén (Test)", null, (_, _) => CommandTest());
-        cms.Items.Add("Xóa (Delete)", null, async (_, _) => await CommandDeleteAsync());
+        cms.Items.Add("Kiểm tra tệp nén", null, (_, _) => CommandTest());
+        cms.Items.Add("Xóa", null, async (_, _) => await CommandDeleteAsync());
         return cms;
     }
 
@@ -354,9 +354,9 @@ public sealed class MainForm : Form
             _treeFolders.Nodes.Add(node);
         }
 
-        AddQuickNode("Desktop", Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
-        AddQuickNode("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-        AddQuickNode("Downloads", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
+        AddQuickNode("Màn hình chính", Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+        AddQuickNode("Tài liệu", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        AddQuickNode("Tải xuống", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
 
         foreach (var drive in DriveInfo.GetDrives())
         {
@@ -906,7 +906,7 @@ public sealed class MainForm : Form
 
         if (res.Success)
         {
-            MessageBox.Show(this, "Không tìm thấy lỗi nào trong tệp nén! (Everything is Ok)", "WinZ - Kiểm tra thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "Không tìm thấy lỗi nào trong tệp nén! Tệp hoàn toàn nguyên vẹn.", "WinZ - Kiểm tra thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         else
         {
