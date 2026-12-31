@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using WinZ.App.Themes;
 using WinZ.Core.Localization;
 using WinZ.Core.Settings;
@@ -14,6 +17,7 @@ public sealed class FormatCheckItem : INotifyPropertyChanged
     public required string Extension { get; init; }
     public required string Description { get; init; }
     public required string IconFileName { get; init; }
+    public ImageSource? IconImage { get; init; }
     public bool DefaultAssociate { get; init; }
 
     public bool IsSelected
@@ -37,11 +41,30 @@ public partial class SettingsDialog : Window
         bool anyAssoc = FormatCatalog.All.Any(f => ShellIntegrationManager.IsExtensionAssociated(f.Extension));
         foreach (var fmt in FormatCatalog.All)
         {
+            string icoPath = FormatCatalog.GetIconPathForExtension(fmt.Extension);
+            ImageSource? iconImg = null;
+            if (File.Exists(icoPath))
+            {
+                try
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.DecodePixelWidth = 32;
+                    bmp.UriSource = new Uri(icoPath, UriKind.Absolute);
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    iconImg = bmp;
+                }
+                catch { }
+            }
+
             _formats.Add(new FormatCheckItem
             {
                 Extension = fmt.Extension.ToUpperInvariant(),
                 Description = fmt.Description,
                 IconFileName = fmt.IconFileName,
+                IconImage = iconImg,
                 DefaultAssociate = fmt.DefaultAssociate,
                 IsSelected = anyAssoc ? ShellIntegrationManager.IsExtensionAssociated(fmt.Extension) : fmt.DefaultAssociate
             });

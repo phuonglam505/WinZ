@@ -5,14 +5,23 @@ using System.Drawing.Text;
 
 namespace WinZ.IconGen;
 
-internal record FormatIconSpec(
+internal enum IconArchetype
+{
+    AppIcon,
+    ArchiveBooks,
+    PackageBox,
+    OpticalDisc,
+    VirtualDisk
+}
+
+internal sealed record FormatIconSpec(
     string FileName,
     string Label,
-    Color BookTop,
-    Color BookMid,
-    Color BookBot,
-    Color BadgeColor,
-    bool IsAppIcon = false);
+    IconArchetype Archetype,
+    Color Primary,
+    Color Secondary,
+    Color Accent,
+    Color BadgeColor);
 
 internal static class Program
 {
@@ -20,31 +29,76 @@ internal static class Program
 
     private static readonly FormatIconSpec[] Specs =
     [
-        // Main WinZ App Icon (Classic WinRAR-inspired purple/blue/green stacked books with gold belt)
-        new("WinZ.ico", "WinZ", Color.FromArgb(148, 52, 168), Color.FromArgb(34, 118, 206), Color.FromArgb(40, 158, 88), Color.FromArgb(228, 168, 32), IsAppIcon: true),
+        // === Main App Icon ===
+        new("WinZ.ico", "WinZ", IconArchetype.AppIcon,
+            Color.FromArgb(156, 54, 182), Color.FromArgb(30, 118, 214), Color.FromArgb(38, 166, 92), Color.FromArgb(242, 184, 38)),
 
-        // Popular Archive Formats
-        new("zip.ico",  "ZIP",  Color.FromArgb(230, 162, 24),  Color.FromArgb(204, 130, 14), Color.FromArgb(166, 98, 10),  Color.FromArgb(217, 130, 12)),
-        new("rar.ico",  "RAR",  Color.FromArgb(156, 46, 168),  Color.FromArgb(40, 114, 202), Color.FromArgb(42, 158, 82),  Color.FromArgb(142, 36, 156)),
-        new("7z.ico",   "7Z",   Color.FromArgb(48, 92, 178),   Color.FromArgb(32, 64, 136),  Color.FromArgb(22, 44, 98),   Color.FromArgb(28, 72, 166)),
-        new("tar.ico",  "TAR",  Color.FromArgb(168, 96, 48),   Color.FromArgb(136, 74, 34),  Color.FromArgb(104, 54, 24),  Color.FromArgb(148, 78, 32)),
-        new("gz.ico",   "GZ",   Color.FromArgb(46, 156, 112),  Color.FromArgb(32, 126, 88),  Color.FromArgb(22, 96, 66),   Color.FromArgb(30, 134, 92)),
-        new("bz2.ico",  "BZ2",  Color.FromArgb(210, 92, 44),   Color.FromArgb(178, 70, 30),  Color.FromArgb(142, 52, 20),  Color.FromArgb(196, 76, 32)),
-        new("xz.ico",   "XZ",   Color.FromArgb(88, 72, 184),   Color.FromArgb(66, 52, 152),  Color.FromArgb(48, 36, 118),  Color.FromArgb(74, 58, 166)),
-        new("tgz.ico",  "TGZ",  Color.FromArgb(34, 148, 148),  Color.FromArgb(24, 118, 118), Color.FromArgb(16, 88, 92),   Color.FromArgb(24, 128, 128)),
-        new("iso.ico",  "ISO",  Color.FromArgb(72, 138, 206),  Color.FromArgb(52, 108, 174), Color.FromArgb(38, 82, 138),  Color.FromArgb(46, 110, 184)),
-        new("cab.ico",  "CAB",  Color.FromArgb(48, 136, 186),  Color.FromArgb(36, 106, 152), Color.FromArgb(26, 78, 118),  Color.FromArgb(34, 112, 164)),
-        new("wim.ico",  "WIM",  Color.FromArgb(0, 120, 212),   Color.FromArgb(0, 94, 172),   Color.FromArgb(0, 68, 132),   Color.FromArgb(0, 104, 188)),
-        new("zst.ico",  "ZST",  Color.FromArgb(204, 58, 96),   Color.FromArgb(168, 42, 76),  Color.FromArgb(132, 30, 58),  Color.FromArgb(186, 44, 82)),
-        new("lzma.ico", "LZMA", Color.FromArgb(118, 86, 182),  Color.FromArgb(92, 64, 148),  Color.FromArgb(68, 46, 114),  Color.FromArgb(100, 70, 162)),
-        new("arj.ico",  "ARJ",  Color.FromArgb(198, 68, 56),   Color.FromArgb(164, 50, 40),  Color.FromArgb(130, 36, 28),  Color.FromArgb(178, 52, 42)),
-        new("lzh.ico",  "LZH",  Color.FromArgb(186, 116, 42),  Color.FromArgb(152, 92, 30),  Color.FromArgb(120, 70, 20),  Color.FromArgb(164, 98, 30)),
-        new("jar.ico",  "JAR",  Color.FromArgb(214, 72, 42),   Color.FromArgb(182, 54, 28),  Color.FromArgb(56, 108, 168), Color.FromArgb(198, 62, 34)),
-        new("apk.ico",  "APK",  Color.FromArgb(68, 178, 92),   Color.FromArgb(48, 146, 70),  Color.FromArgb(34, 114, 52),  Color.FromArgb(52, 156, 74)),
-        new("dmg.ico",  "DMG",  Color.FromArgb(116, 126, 142), Color.FromArgb(88, 98, 114),  Color.FromArgb(64, 74, 88),   Color.FromArgb(86, 98, 116)),
-        new("deb.ico",  "DEB",  Color.FromArgb(196, 36, 76),   Color.FromArgb(158, 24, 58),  Color.FromArgb(122, 16, 44),  Color.FromArgb(178, 28, 66)),
-        new("rpm.ico",  "RPM",  Color.FromArgb(204, 42, 42),   Color.FromArgb(168, 28, 28),  Color.FromArgb(132, 18, 18),  Color.FromArgb(186, 30, 30)),
-        new("archive.ico", "ARC", Color.FromArgb(96, 112, 132), Color.FromArgb(72, 86, 104), Color.FromArgb(52, 64, 80),   Color.FromArgb(76, 92, 112)),
+        // === 1. Archive / Compression Formats (Stacked-Books Motif) ===
+        new("zip.ico",     "ZIP",   IconArchetype.ArchiveBooks, Color.FromArgb(240, 174, 24), Color.FromArgb(212, 138, 12), Color.FromArgb(172, 102, 8),  Color.FromArgb(224, 140, 12)),
+        new("zipx.ico",    "ZIPX",  IconArchetype.ArchiveBooks, Color.FromArgb(246, 152, 24), Color.FromArgb(218, 112, 16), Color.FromArgb(176, 80, 10),  Color.FromArgb(226, 116, 14)),
+        new("rar.ico",     "RAR",   IconArchetype.ArchiveBooks, Color.FromArgb(164, 48, 180), Color.FromArgb(38, 118, 212), Color.FromArgb(40, 166, 88),  Color.FromArgb(148, 38, 164)),
+        new("rev.ico",     "REV",   IconArchetype.ArchiveBooks, Color.FromArgb(186, 62, 148), Color.FromArgb(142, 42, 118), Color.FromArgb(104, 28, 92),  Color.FromArgb(166, 48, 132)),
+        new("7z.ico",      "7Z",    IconArchetype.ArchiveBooks, Color.FromArgb(46, 102, 198), Color.FromArgb(28, 70, 154),  Color.FromArgb(18, 48, 112),  Color.FromArgb(28, 76, 174)),
+        new("tar.ico",     "TAR",   IconArchetype.ArchiveBooks, Color.FromArgb(178, 104, 52), Color.FromArgb(144, 78, 34),  Color.FromArgb(110, 56, 22),  Color.FromArgb(152, 82, 34)),
+        new("gz.ico",      "GZ",    IconArchetype.ArchiveBooks, Color.FromArgb(42, 166, 118), Color.FromArgb(28, 134, 92),  Color.FromArgb(18, 102, 68),  Color.FromArgb(28, 142, 98)),
+        new("tgz.ico",     "TGZ",   IconArchetype.ArchiveBooks, Color.FromArgb(28, 156, 156), Color.FromArgb(18, 124, 128), Color.FromArgb(12, 92, 98),   Color.FromArgb(20, 134, 136)),
+        new("bz2.ico",     "BZ2",   IconArchetype.ArchiveBooks, Color.FromArgb(224, 96, 42),  Color.FromArgb(190, 72, 26),  Color.FromArgb(150, 52, 16),  Color.FromArgb(204, 78, 28)),
+        new("tbz2.ico",    "TBZ2",  IconArchetype.ArchiveBooks, Color.FromArgb(212, 82, 54),  Color.FromArgb(176, 60, 36),  Color.FromArgb(138, 42, 22),  Color.FromArgb(190, 64, 38)),
+        new("xz.ico",      "XZ",    IconArchetype.ArchiveBooks, Color.FromArgb(96, 76, 198),  Color.FromArgb(72, 54, 164),  Color.FromArgb(52, 38, 128),  Color.FromArgb(80, 60, 178)),
+        new("txz.ico",     "TXZ",   IconArchetype.ArchiveBooks, Color.FromArgb(118, 72, 194), Color.FromArgb(90, 50, 158),  Color.FromArgb(66, 34, 122),  Color.FromArgb(98, 56, 170)),
+        new("zst.ico",     "ZST",   IconArchetype.ArchiveBooks, Color.FromArgb(216, 54, 98),  Color.FromArgb(178, 38, 78),  Color.FromArgb(138, 26, 58),  Color.FromArgb(196, 42, 84)),
+        new("tzst.ico",    "TZST",  IconArchetype.ArchiveBooks, Color.FromArgb(198, 46, 118), Color.FromArgb(162, 32, 94),  Color.FromArgb(124, 22, 70),  Color.FromArgb(178, 36, 102)),
+        new("lz.ico",      "LZ",    IconArchetype.ArchiveBooks, Color.FromArgb(124, 92, 194), Color.FromArgb(96, 68, 158),  Color.FromArgb(70, 48, 122),  Color.FromArgb(106, 74, 172)),
+        new("lzma.ico",    "LZMA",  IconArchetype.ArchiveBooks, Color.FromArgb(134, 84, 198), Color.FromArgb(104, 62, 162), Color.FromArgb(76, 42, 126),  Color.FromArgb(114, 68, 176)),
+        new("lzh.ico",     "LZH",   IconArchetype.ArchiveBooks, Color.FromArgb(196, 122, 42), Color.FromArgb(160, 96, 28),  Color.FromArgb(124, 72, 18),  Color.FromArgb(174, 104, 30)),
+        new("arj.ico",     "ARJ",   IconArchetype.ArchiveBooks, Color.FromArgb(210, 68, 56),  Color.FromArgb(174, 50, 40),  Color.FromArgb(136, 36, 28),  Color.FromArgb(190, 54, 42)),
+        new("ace.ico",     "ACE",   IconArchetype.ArchiveBooks, Color.FromArgb(56, 148, 196), Color.FromArgb(38, 116, 162), Color.FromArgb(26, 86, 126),  Color.FromArgb(42, 126, 174)),
+        new("cab.ico",     "CAB",   IconArchetype.ArchiveBooks, Color.FromArgb(44, 142, 198), Color.FromArgb(30, 110, 162), Color.FromArgb(20, 80, 124),  Color.FromArgb(32, 118, 172)),
+        new("split.ico",   "001",   IconArchetype.ArchiveBooks, Color.FromArgb(78, 114, 168), Color.FromArgb(58, 88, 136),  Color.FromArgb(40, 64, 104),  Color.FromArgb(62, 96, 148)),
+        new("archive.ico", "ARC",   IconArchetype.ArchiveBooks, Color.FromArgb(104, 120, 142),Color.FromArgb(78, 92, 112),  Color.FromArgb(56, 68, 84),   Color.FromArgb(82, 98, 118)),
+
+        // === 2. Application / Software Packages (3D Package Box Motif) ===
+        new("jar.ico",     "JAR",   IconArchetype.PackageBox,   Color.FromArgb(228, 84, 42),  Color.FromArgb(186, 56, 24),  Color.FromArgb(56, 114, 178), Color.FromArgb(210, 68, 30)),
+        new("war.ico",     "WAR",   IconArchetype.PackageBox,   Color.FromArgb(212, 96, 46),  Color.FromArgb(172, 68, 28),  Color.FromArgb(132, 46, 16),  Color.FromArgb(192, 78, 32)),
+        new("ear.ico",     "EAR",   IconArchetype.PackageBox,   Color.FromArgb(192, 78, 62),  Color.FromArgb(154, 54, 42),  Color.FromArgb(118, 38, 28),  Color.FromArgb(172, 62, 48)),
+        new("apk.ico",     "APK",   IconArchetype.PackageBox,   Color.FromArgb(66, 186, 94),  Color.FromArgb(44, 150, 70),  Color.FromArgb(30, 116, 50),  Color.FromArgb(48, 162, 74)),
+        new("aab.ico",     "AAB",   IconArchetype.PackageBox,   Color.FromArgb(52, 172, 124), Color.FromArgb(34, 138, 96),  Color.FromArgb(22, 104, 72),  Color.FromArgb(38, 148, 104)),
+        new("ipa.ico",     "IPA",   IconArchetype.PackageBox,   Color.FromArgb(64, 144, 232), Color.FromArgb(40, 110, 196), Color.FromArgb(26, 80, 154),  Color.FromArgb(44, 118, 208)),
+        new("deb.ico",     "DEB",   IconArchetype.PackageBox,   Color.FromArgb(208, 38, 82),  Color.FromArgb(168, 24, 62),  Color.FromArgb(128, 16, 46),  Color.FromArgb(188, 28, 70)),
+        new("rpm.ico",     "RPM",   IconArchetype.PackageBox,   Color.FromArgb(218, 46, 46),  Color.FromArgb(178, 30, 30),  Color.FromArgb(138, 20, 20),  Color.FromArgb(196, 34, 34)),
+        new("msi.ico",     "MSI",   IconArchetype.PackageBox,   Color.FromArgb(0, 132, 224),  Color.FromArgb(0, 102, 182),  Color.FromArgb(0, 74, 138),   Color.FromArgb(0, 112, 196)),
+        new("msix.ico",    "MSIX",  IconArchetype.PackageBox,   Color.FromArgb(24, 144, 238), Color.FromArgb(16, 112, 196), Color.FromArgb(10, 82, 152),  Color.FromArgb(18, 122, 208)),
+        new("appx.ico",    "APPX",  IconArchetype.PackageBox,   Color.FromArgb(42, 154, 228), Color.FromArgb(28, 120, 188), Color.FromArgb(18, 88, 144),  Color.FromArgb(30, 130, 200)),
+        new("sfx.ico",     "SFX",   IconArchetype.PackageBox,   Color.FromArgb(118, 92, 214), Color.FromArgb(88, 66, 178),  Color.FromArgb(62, 46, 138),  Color.FromArgb(98, 74, 190)),
+
+        // === 3. Optical Disc Images (Glossy CD/DVD/Blu-ray Motif) ===
+        new("iso.ico",     "ISO",   IconArchetype.OpticalDisc,  Color.FromArgb(72, 152, 226), Color.FromArgb(46, 116, 188), Color.FromArgb(164, 218, 255),Color.FromArgb(42, 118, 198)),
+        new("img.ico",     "IMG",   IconArchetype.OpticalDisc,  Color.FromArgb(64, 168, 212), Color.FromArgb(40, 132, 174), Color.FromArgb(156, 226, 248),Color.FromArgb(42, 138, 182)),
+        new("ima.ico",     "IMA",   IconArchetype.OpticalDisc,  Color.FromArgb(78, 158, 196), Color.FromArgb(52, 124, 160), Color.FromArgb(172, 220, 242),Color.FromArgb(54, 130, 168)),
+        new("bin.ico",     "BIN",   IconArchetype.OpticalDisc,  Color.FromArgb(108, 124, 152),Color.FromArgb(78, 92, 118),  Color.FromArgb(188, 202, 224),Color.FromArgb(82, 98, 126)),
+        new("cue.ico",     "CUE",   IconArchetype.OpticalDisc,  Color.FromArgb(124, 110, 182),Color.FromArgb(92, 80, 146),  Color.FromArgb(202, 194, 238),Color.FromArgb(98, 86, 156)),
+        new("nrg.ico",     "NRG",   IconArchetype.OpticalDisc,  Color.FromArgb(224, 68, 52),  Color.FromArgb(184, 46, 34),  Color.FromArgb(255, 184, 172),Color.FromArgb(198, 52, 38)),
+        new("mdf.ico",     "MDF",   IconArchetype.OpticalDisc,  Color.FromArgb(56, 142, 172), Color.FromArgb(36, 108, 136), Color.FromArgb(158, 216, 236),Color.FromArgb(38, 116, 146)),
+        new("mds.ico",     "MDS",   IconArchetype.OpticalDisc,  Color.FromArgb(72, 154, 178), Color.FromArgb(48, 120, 142), Color.FromArgb(174, 224, 238),Color.FromArgb(52, 126, 150)),
+        new("ccd.ico",     "CCD",   IconArchetype.OpticalDisc,  Color.FromArgb(196, 132, 42), Color.FromArgb(158, 100, 26), Color.FromArgb(248, 216, 158),Color.FromArgb(172, 110, 28)),
+        new("sub.ico",     "SUB",   IconArchetype.OpticalDisc,  Color.FromArgb(148, 124, 96), Color.FromArgb(114, 94, 70),  Color.FromArgb(224, 208, 190),Color.FromArgb(124, 102, 76)),
+        new("dmg.ico",     "DMG",   IconArchetype.OpticalDisc,  Color.FromArgb(128, 138, 156),Color.FromArgb(92, 102, 120), Color.FromArgb(212, 220, 232),Color.FromArgb(94, 106, 126)),
+        new("toast.ico",   "TOAST", IconArchetype.OpticalDisc,  Color.FromArgb(198, 116, 56), Color.FromArgb(160, 86, 36),  Color.FromArgb(248, 206, 170),Color.FromArgb(174, 96, 40)),
+        new("cdr.ico",     "CDR",   IconArchetype.OpticalDisc,  Color.FromArgb(62, 162, 148), Color.FromArgb(40, 126, 114), Color.FromArgb(164, 230, 220),Color.FromArgb(44, 136, 122)),
+        new("udf.ico",     "UDF",   IconArchetype.OpticalDisc,  Color.FromArgb(74, 134, 204), Color.FromArgb(48, 100, 166), Color.FromArgb(174, 210, 248),Color.FromArgb(52, 108, 178)),
+
+        // === 4. System Images & Virtual Machine Disks (Sleek Metallic Drive Motif) ===
+        new("wim.ico",     "WIM",   IconArchetype.VirtualDisk,  Color.FromArgb(0, 126, 218),  Color.FromArgb(0, 94, 174),   Color.FromArgb(72, 214, 132), Color.FromArgb(0, 108, 192)),
+        new("esd.ico",     "ESD",   IconArchetype.VirtualDisk,  Color.FromArgb(18, 142, 226), Color.FromArgb(10, 108, 184), Color.FromArgb(72, 214, 132), Color.FromArgb(12, 118, 198)),
+        new("swm.ico",     "SWM",   IconArchetype.VirtualDisk,  Color.FromArgb(36, 154, 218), Color.FromArgb(24, 118, 176), Color.FromArgb(72, 214, 132), Color.FromArgb(26, 128, 188)),
+        new("vhd.ico",     "VHD",   IconArchetype.VirtualDisk,  Color.FromArgb(46, 118, 198), Color.FromArgb(30, 88, 158),  Color.FromArgb(56, 204, 242), Color.FromArgb(34, 98, 174)),
+        new("vhdx.ico",    "VHDX",  IconArchetype.VirtualDisk,  Color.FromArgb(38, 104, 192), Color.FromArgb(24, 76, 150),  Color.FromArgb(56, 204, 242), Color.FromArgb(28, 86, 166)),
+        new("vmdk.ico",    "VMDK",  IconArchetype.VirtualDisk,  Color.FromArgb(236, 122, 34), Color.FromArgb(196, 92, 18),  Color.FromArgb(255, 214, 88), Color.FromArgb(212, 102, 20)),
+        new("vdi.ico",     "VDI",   IconArchetype.VirtualDisk,  Color.FromArgb(38, 132, 212), Color.FromArgb(24, 98, 170),  Color.FromArgb(116, 224, 154),Color.FromArgb(28, 108, 184)),
+        new("qcow.ico",    "QCOW",  IconArchetype.VirtualDisk,  Color.FromArgb(148, 76, 186), Color.FromArgb(114, 52, 150), Color.FromArgb(232, 164, 255),Color.FromArgb(124, 58, 162)),
+        new("qcow2.ico",   "QCOW2", IconArchetype.VirtualDisk,  Color.FromArgb(132, 64, 182), Color.FromArgb(98, 42, 144),  Color.FromArgb(224, 154, 255),Color.FromArgb(108, 48, 156)),
+        new("ova.ico",     "OVA",   IconArchetype.VirtualDisk,  Color.FromArgb(32, 154, 142), Color.FromArgb(20, 120, 110), Color.FromArgb(124, 240, 218),Color.FromArgb(24, 132, 120)),
+        new("ovf.ico",     "OVF",   IconArchetype.VirtualDisk,  Color.FromArgb(46, 166, 132), Color.FromArgb(30, 130, 102), Color.FromArgb(138, 242, 206),Color.FromArgb(34, 142, 112)),
     ];
 
     public static int Main(string[] args)
@@ -54,16 +108,14 @@ internal static class Program
             : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets", "icons"));
 
         Directory.CreateDirectory(outDir);
-        Console.WriteLine($"Generating {Specs.Length} WinZ icons into: {outDir}");
+        Console.WriteLine($"Generating {Specs.Length} redesigned WinZ icons into: {outDir}");
 
         foreach (var spec in Specs)
         {
-            string icoPath = Path.Combine(outDir, spec.FileName);
-            GenerateIcoFile(icoPath, spec);
-            Console.WriteLine($"  Created {spec.FileName} ({spec.Label})");
+            GenerateIcoFile(Path.Combine(outDir, spec.FileName), spec);
         }
 
-        Console.WriteLine("All icons generated successfully.");
+        Console.WriteLine($"Successfully generated {Specs.Length} multi-resolution icons (16..256px).");
         return 0;
     }
 
@@ -81,35 +133,29 @@ internal static class Program
         using var fs = new FileStream(path, FileMode.Create, FileAccess.Write);
         using var bw = new BinaryWriter(fs);
 
-        // ICO Header
-        bw.Write((short)0);                // Reserved
-        bw.Write((short)1);                // Type: 1 = ICO
-        bw.Write((short)pngBlobs.Count);   // Image count
+        bw.Write((short)0);
+        bw.Write((short)1);
+        bw.Write((short)pngBlobs.Count);
 
         int offset = 6 + (16 * pngBlobs.Count);
         foreach (var (size, data) in pngBlobs)
         {
-            bw.Write((byte)(size >= 256 ? 0 : size)); // Width (0 means 256)
-            bw.Write((byte)(size >= 256 ? 0 : size)); // Height
-            bw.Write((byte)0);                        // Color palette
-            bw.Write((byte)0);                        // Reserved
-            bw.Write((short)1);                       // Color planes
-            bw.Write((short)32);                      // Bits per pixel
-            bw.Write(data.Length);                    // Image size in bytes
-            bw.Write(offset);                         // Offset from start of file
+            bw.Write((byte)(size >= 256 ? 0 : size));
+            bw.Write((byte)(size >= 256 ? 0 : size));
+            bw.Write((byte)0);
+            bw.Write((byte)0);
+            bw.Write((short)1);
+            bw.Write((short)32);
+            bw.Write(data.Length);
+            bw.Write(offset);
             offset += data.Length;
         }
 
-        foreach (var (_, data) in pngBlobs)
-        {
-            bw.Write(data);
-        }
+        foreach (var (_, data) in pngBlobs) bw.Write(data);
     }
 
     private static Bitmap RenderIconBitmap(int size, FormatIconSpec spec)
     {
-        // Render at high-res (256x256) and high-quality downsample for small sizes,
-        // except for 16px where crisp simplified geometry reads even better.
         int canvas = size >= 48 ? size : 256;
         using var hiRes = new Bitmap(canvas, canvas, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(hiRes))
@@ -121,20 +167,25 @@ internal static class Program
             g.Clear(Color.Transparent);
 
             float s = canvas / 256f;
-            if (spec.IsAppIcon)
+            if (spec.Archetype == IconArchetype.AppIcon)
             {
                 DrawWinZAppIcon(g, s, spec);
             }
             else
             {
-                DrawFormatDocumentIcon(g, s, spec);
+                DrawFluentDocumentBase(g, s, spec);
+                switch (spec.Archetype)
+                {
+                    case IconArchetype.ArchiveBooks: DrawArchiveBooksMotif(g, s, spec); break;
+                    case IconArchetype.PackageBox:   DrawPackageBoxMotif(g, s, spec); break;
+                    case IconArchetype.OpticalDisc:  DrawOpticalDiscMotif(g, s, spec); break;
+                    case IconArchetype.VirtualDisk:  DrawVirtualDiskMotif(g, s, spec); break;
+                }
+                DrawBottomBadge(g, s, spec);
             }
         }
 
-        if (canvas == size)
-        {
-            return (Bitmap)hiRes.Clone();
-        }
+        if (canvas == size) return (Bitmap)hiRes.Clone();
 
         var result = new Bitmap(size, size, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(result))
@@ -149,224 +200,222 @@ internal static class Program
 
     private static void DrawWinZAppIcon(Graphics g, float s, FormatIconSpec spec)
     {
-        // Soft drop shadow
-        using (var shadowBrush = new SolidBrush(Color.FromArgb(48, 0, 0, 0)))
-        {
-            FillRoundedRect(g, shadowBrush, 24 * s, 214 * s, 208 * s, 24 * s, 12 * s);
-        }
+        using (var shadow = new SolidBrush(Color.FromArgb(46, 0, 0, 0)))
+            FillRoundedRect(g, shadow, 22 * s, 214 * s, 212 * s, 24 * s, 12 * s);
 
-        // Three classic WinRAR-inspired stacked archive books (bottom, middle, top)
-        DrawBook(g, s, 28, 152, 200, 56, spec.BookBot);
-        DrawBook(g, s, 28, 92, 200, 56, spec.BookMid);
-        DrawBook(g, s, 28, 32, 200, 56, spec.BookTop);
+        DrawBook(g, s, 26, 152, 204, 56, spec.Accent);
+        DrawBook(g, s, 26, 92, 204, 56, spec.Secondary);
+        DrawBook(g, s, 26, 32, 204, 56, spec.Primary);
 
-        // Vertical leather strap + gold buckle binding the 3 books together
-        float strapX = 104 * s;
-        float strapW = 48 * s;
-        using (var strapBrush = new LinearGradientBrush(
-            new RectangleF(strapX, 24 * s, strapW, 192 * s),
-            Color.FromArgb(128, 76, 36),
-            Color.FromArgb(86, 48, 20),
-            LinearGradientMode.Horizontal))
-        {
-            FillRoundedRect(g, strapBrush, strapX, 24 * s, strapW, 192 * s, 8 * s);
-        }
+        // Leather belt + brushed gold buckle
+        float sx = 104 * s, sw = 48 * s;
+        using (var strap = new LinearGradientBrush(new RectangleF(sx, 22 * s, sw, 194 * s),
+            Color.FromArgb(132, 78, 38), Color.FromArgb(80, 44, 18), LinearGradientMode.Horizontal))
+            FillRoundedRect(g, strap, sx, 22 * s, sw, 194 * s, 9 * s);
 
-        using (var strapBorder = new Pen(Color.FromArgb(62, 34, 14), 2.5f * s))
-        {
-            DrawRoundedRect(g, strapBorder, strapX, 24 * s, strapW, 192 * s, 8 * s);
-        }
+        float bx = 94 * s, by = 94 * s, bw = 68 * s, bh = 58 * s;
+        using (var gold = new LinearGradientBrush(new RectangleF(bx, by, bw, bh),
+            Color.FromArgb(255, 236, 128), Color.FromArgb(204, 140, 16), LinearGradientMode.Vertical))
+            FillRoundedRect(g, gold, bx, by, bw, bh, 11 * s);
+        using (var inner = new SolidBrush(Color.FromArgb(94, 54, 24)))
+            FillRoundedRect(g, inner, bx + 13 * s, by + 13 * s, bw - 26 * s, bh - 26 * s, 5 * s);
+        using (var pin = new SolidBrush(Color.FromArgb(255, 228, 102)))
+            FillRoundedRect(g, pin, bx + 28 * s, by + 8 * s, 12 * s, bh - 16 * s, 4 * s);
 
-        // Gold buckle in the center
-        float bx = 96 * s, by = 96 * s, bw = 64 * s, bh = 56 * s;
-        using (var goldBrush = new LinearGradientBrush(
-            new RectangleF(bx, by, bw, bh),
-            Color.FromArgb(255, 232, 118),
-            Color.FromArgb(204, 142, 18),
-            LinearGradientMode.Vertical))
-        {
-            FillRoundedRect(g, goldBrush, bx, by, bw, bh, 10 * s);
-        }
-
-        using (var buckleBorder = new Pen(Color.FromArgb(148, 94, 8), 3f * s))
-        {
-            DrawRoundedRect(g, buckleBorder, bx, by, bw, bh, 10 * s);
-        }
-
-        // Inner buckle cutout
-        using (var innerBrush = new SolidBrush(Color.FromArgb(98, 58, 26)))
-        {
-            FillRoundedRect(g, innerBrush, bx + 12 * s, by + 12 * s, bw - 24 * s, bh - 24 * s, 4 * s);
-        }
-
-        // Buckle pin with "Z" accent
-        using (var pinBrush = new SolidBrush(Color.FromArgb(255, 224, 96)))
-        {
-            FillRoundedRect(g, pinBrush, bx + 26 * s, by + 8 * s, 12 * s, bh - 16 * s, 4 * s);
-        }
-
-        // Bottom-right crisp "Z" medallion badge
-        float mx = 166 * s, my = 162 * s, mr = 72 * s;
-        using (var medBrush = new LinearGradientBrush(
-            new RectangleF(mx, my, mr, mr),
-            Color.FromArgb(28, 128, 232),
-            Color.FromArgb(16, 68, 152),
-            LinearGradientMode.Vertical))
-        {
-            g.FillEllipse(medBrush, mx, my, mr, mr);
-        }
-        using (var medPen = new Pen(Color.White, 4 * s))
-        {
-            g.DrawEllipse(medPen, mx, my, mr, mr);
-        }
-        using (var font = new Font("Segoe UI", 42 * s, FontStyle.Bold, GraphicsUnit.Pixel))
-        using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-        {
-            g.DrawString("Z", font, Brushes.White, new RectangleF(mx, my + 2 * s, mr, mr), sf);
-        }
+        // Sleek electric-blue Z medallion
+        float mx = 164 * s, my = 160 * s, mr = 76 * s;
+        using (var med = new LinearGradientBrush(new RectangleF(mx, my, mr, mr),
+            Color.FromArgb(36, 142, 246), Color.FromArgb(16, 72, 164), LinearGradientMode.Vertical))
+            g.FillEllipse(med, mx, my, mr, mr);
+        using (var rim = new Pen(Color.White, 4.5f * s))
+            g.DrawEllipse(rim, mx, my, mr, mr);
+        using var font = new Font("Segoe UI", 44 * s, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString("Z", font, Brushes.White, new RectangleF(mx, my + 2 * s, mr, mr), sf);
     }
 
-    private static void DrawFormatDocumentIcon(Graphics g, float s, FormatIconSpec spec)
+    private static void DrawFluentDocumentBase(Graphics g, float s, FormatIconSpec spec)
     {
-        // Document sheet with folded top-right corner (classic Windows file icon silhouette)
-        float x = 28 * s, y = 12 * s, w = 200 * s, h = 232 * s, fold = 48 * s, r = 14 * s;
+        float x = 28 * s, y = 12 * s, w = 200 * s, h = 232 * s, fold = 48 * s, r = 16 * s;
 
-        // Soft shadow
-        using (var shadow = new SolidBrush(Color.FromArgb(42, 0, 0, 0)))
-        {
-            FillRoundedRect(g, shadow, x + 4 * s, y + 8 * s, w, h, r);
-        }
+        using (var shadow = new SolidBrush(Color.FromArgb(38, 0, 0, 0)))
+            FillRoundedRect(g, shadow, x + 3 * s, y + 8 * s, w, h, r);
 
         using (var docPath = CreateFoldedDocPath(x, y, w, h, fold, r))
         {
-            using var bgBrush = new LinearGradientBrush(
-                new RectangleF(x, y, w, h),
-                Color.FromArgb(252, 253, 255),
-                Color.FromArgb(232, 238, 246),
-                LinearGradientMode.Vertical);
-            g.FillPath(bgBrush, docPath);
+            using var bg = new LinearGradientBrush(new RectangleF(x, y, w, h),
+                Color.FromArgb(254, 255, 255), Color.FromArgb(234, 240, 248), LinearGradientMode.Vertical);
+            g.FillPath(bg, docPath);
 
-            using var borderPen = new Pen(Color.FromArgb(168, 180, 198), 3f * s);
-            g.DrawPath(borderPen, docPath);
+            // Subtle top accent tint
+            using var tint = new SolidBrush(Color.FromArgb(18, spec.BadgeColor));
+            g.FillPath(tint, docPath);
+
+            using var border = new Pen(Color.FromArgb(172, 184, 202), 2.8f * s);
+            g.DrawPath(border, docPath);
         }
 
-        // Folded corner triangle
-        var foldPts = new[]
-        {
-            new PointF(x + w - fold, y),
-            new PointF(x + w, y + fold),
-            new PointF(x + w - fold, y + fold)
-        };
-        using (var foldBrush = new LinearGradientBrush(
-            new RectangleF(x + w - fold, y, fold, fold),
-            Color.FromArgb(224, 230, 240),
-            Color.FromArgb(190, 200, 214),
-            LinearGradientMode.ForwardDiagonal))
-        {
-            g.FillPolygon(foldBrush, foldPts);
-        }
-        using (var foldPen = new Pen(Color.FromArgb(160, 172, 190), 2.5f * s))
-        {
-            g.DrawPolygon(foldPen, foldPts);
-        }
+        // Folded corner
+        var foldPts = new[] { new PointF(x + w - fold, y), new PointF(x + w, y + fold), new PointF(x + w - fold, y + fold) };
+        using (var fb = new LinearGradientBrush(new RectangleF(x + w - fold, y, fold, fold),
+            Color.FromArgb(228, 234, 244), Color.FromArgb(188, 198, 214), LinearGradientMode.ForwardDiagonal))
+            g.FillPolygon(fb, foldPts);
+        using (var fp = new Pen(Color.FromArgb(164, 176, 194), 2.2f * s))
+            g.DrawPolygon(fp, foldPts);
+    }
 
-        // Mini stacked archive books in the upper center of the document
-        DrawBook(g, s, 54, 114, 148, 34, spec.BookBot);
-        DrawBook(g, s, 54, 76, 148, 34, spec.BookMid);
-        DrawBook(g, s, 54, 38, 148, 34, spec.BookTop);
+    private static void DrawArchiveBooksMotif(Graphics g, float s, FormatIconSpec spec)
+    {
+        DrawBook(g, s, 54, 114, 148, 34, spec.Accent);
+        DrawBook(g, s, 54, 76, 148, 34, spec.Secondary);
+        DrawBook(g, s, 54, 38, 148, 34, spec.Primary);
 
-        // Mini vertical strap + gold buckle
         float sx = 112 * s, sw = 32 * s;
-        using (var strapBrush = new SolidBrush(Color.FromArgb(104, 62, 28)))
+        using (var strap = new SolidBrush(Color.FromArgb(98, 58, 26)))
+            FillRoundedRect(g, strap, sx, 34 * s, sw, 118 * s, 5 * s);
+        using (var gold = new LinearGradientBrush(new RectangleF(sx - 5 * s, 74 * s, sw + 10 * s, 36 * s),
+            Color.FromArgb(255, 232, 114), Color.FromArgb(204, 142, 18), LinearGradientMode.Vertical))
+            FillRoundedRect(g, gold, sx - 5 * s, 74 * s, sw + 10 * s, 36 * s, 6 * s);
+        using (var inner = new SolidBrush(Color.FromArgb(98, 58, 26)))
+            FillRoundedRect(g, inner, sx + 4 * s, 82 * s, sw - 8 * s, 20 * s, 3 * s);
+    }
+
+    private static void DrawPackageBoxMotif(Graphics g, float s, FormatIconSpec spec)
+    {
+        // Isometric 3D software package cube
+        float cx = 128 * s, cy = 94 * s, r = 56 * s;
+        PointF top = new(cx, cy - r);
+        PointF left = new(cx - r * 0.92f, cy - r * 0.42f);
+        PointF right = new(cx + r * 0.92f, cy - r * 0.42f);
+        PointF mid = new(cx, cy + r * 0.10f);
+        PointF bot = new(cx, cy + r * 1.02f);
+        PointF botL = new(cx - r * 0.92f, cy + r * 0.50f);
+        PointF botR = new(cx + r * 0.92f, cy + r * 0.50f);
+
+        using (var topBrush = new SolidBrush(Lighten(spec.Primary, 28)))
+            g.FillPolygon(topBrush, [top, right, mid, left]);
+        using (var leftBrush = new SolidBrush(spec.Primary))
+            g.FillPolygon(leftBrush, [left, mid, bot, botL]);
+        using (var rightBrush = new SolidBrush(Darken(spec.Secondary, 14)))
+            g.FillPolygon(rightBrush, [mid, right, botR, bot]);
+
+        // Packing tape ribbon across top
+        using (var tapePen = new Pen(Color.FromArgb(220, 255, 255, 255), 8f * s))
+            g.DrawLine(tapePen, (top.X + left.X) / 2, (top.Y + left.Y) / 2, (right.X + mid.X) / 2, (right.Y + mid.Y) / 2);
+
+        using var outline = new Pen(Darken(spec.Secondary, 45), 2.5f * s) { LineJoin = LineJoin.Round };
+        g.DrawPolygon(outline, [top, right, botR, bot, botL, left]);
+        g.DrawLine(outline, left, mid);
+        g.DrawLine(outline, right, mid);
+        g.DrawLine(outline, mid, bot);
+    }
+
+    private static void DrawOpticalDiscMotif(Graphics g, float s, FormatIconSpec spec)
+    {
+        float cx = 128 * s, cy = 94 * s, r = 56 * s;
+
+        // Outer metallic disc gradient
+        using (var discBrush = new LinearGradientBrush(new RectangleF(cx - r, cy - r, r * 2, r * 2),
+            Lighten(spec.Accent, 24), Darken(spec.Primary, 12), LinearGradientMode.ForwardDiagonal))
+            g.FillEllipse(discBrush, cx - r, cy - r, r * 2, r * 2);
+
+        // Iridescent specular pie wedges
+        using (var wedge1 = new SolidBrush(Color.FromArgb(85, 255, 255, 255)))
         {
-            FillRoundedRect(g, strapBrush, sx, 34 * s, sw, 118 * s, 5 * s);
+            g.FillPie(wedge1, cx - r, cy - r, r * 2, r * 2, -55, 42);
+            g.FillPie(wedge1, cx - r, cy - r, r * 2, r * 2, 125, 42);
         }
-        using (var goldBrush = new LinearGradientBrush(
-            new RectangleF(sx - 5 * s, 74 * s, sw + 10 * s, 36 * s),
-            Color.FromArgb(255, 228, 108),
-            Color.FromArgb(204, 142, 18),
-            LinearGradientMode.Vertical))
+        using (var wedge2 = new SolidBrush(Color.FromArgb(65, spec.BadgeColor)))
         {
-            FillRoundedRect(g, goldBrush, sx - 5 * s, 74 * s, sw + 10 * s, 36 * s, 6 * s);
-        }
-        using (var innerBrush = new SolidBrush(Color.FromArgb(104, 62, 28)))
-        {
-            FillRoundedRect(g, innerBrush, sx + 4 * s, 82 * s, sw - 8 * s, 20 * s, 3 * s);
+            g.FillPie(wedge2, cx - r, cy - r, r * 2, r * 2, 20, 35);
+            g.FillPie(wedge2, cx - r, cy - r, r * 2, r * 2, 200, 35);
         }
 
-        // Bold color-coded extension banner across the bottom of the icon
+        // Disc outer rim
+        using (var rimPen = new Pen(Darken(spec.Secondary, 35), 2.6f * s))
+            g.DrawEllipse(rimPen, cx - r, cy - r, r * 2, r * 2);
+
+        // Inner hub ring + clear center spindle hole
+        float hubR = 21 * s, holeR = 11 * s;
+        using (var hubBrush = new SolidBrush(Color.FromArgb(200, 232, 240, 250)))
+            g.FillEllipse(hubBrush, cx - hubR, cy - hubR, hubR * 2, hubR * 2);
+        using (var hubPen = new Pen(Color.FromArgb(140, 156, 178), 2f * s))
+            g.DrawEllipse(hubPen, cx - hubR, cy - hubR, hubR * 2, hubR * 2);
+
+        using (var holeBrush = new SolidBrush(Color.FromArgb(244, 248, 252)))
+            g.FillEllipse(holeBrush, cx - holeR, cy - holeR, holeR * 2, holeR * 2);
+        using (var holePen = new Pen(Color.FromArgb(132, 148, 170), 2f * s))
+            g.DrawEllipse(holePen, cx - holeR, cy - holeR, holeR * 2, holeR * 2);
+    }
+
+    private static void DrawVirtualDiskMotif(Graphics g, float s, FormatIconSpec spec)
+    {
+        // Sleek 3D metallic drive enclosure + platter + LED indicator
+        float x = 58 * s, y = 48 * s, w = 140 * s, h = 96 * s;
+
+        using (var body = new LinearGradientBrush(new RectangleF(x, y, w, h),
+            Lighten(spec.Primary, 20), Darken(spec.Secondary, 24), LinearGradientMode.Vertical))
+            FillRoundedRect(g, body, x, y, w, h, 14 * s);
+
+        using (var border = new Pen(Darken(spec.Secondary, 50), 2.8f * s))
+            DrawRoundedRect(g, border, x, y, w, h, 14 * s);
+
+        // Metallic drive platter inset
+        float px = 86 * s, py = 58 * s, pr = 50 * s;
+        using (var platter = new LinearGradientBrush(new RectangleF(px, py, pr, pr),
+            Color.FromArgb(240, 246, 255), Color.FromArgb(176, 194, 218), LinearGradientMode.ForwardDiagonal))
+            g.FillEllipse(platter, px, py, pr, pr);
+        using (var hub = new SolidBrush(Darken(spec.Secondary, 25)))
+            g.FillEllipse(hub, px + 17 * s, py + 17 * s, 16 * s, 16 * s);
+
+        // Bottom drive bay bezel + glowing status LED
+        using (var bay = new SolidBrush(Color.FromArgb(42, 52, 68)))
+            FillRoundedRect(g, bay, x + 10 * s, y + h - 26 * s, w - 20 * s, 16 * s, 5 * s);
+        using (var led = new SolidBrush(spec.Accent))
+            g.FillEllipse(led, x + w - 28 * s, y + h - 23 * s, 10 * s, 10 * s);
+        using (var slot = new SolidBrush(Color.FromArgb(120, 136, 158)))
+            FillRoundedRect(g, slot, x + 18 * s, y + h - 20 * s, 58 * s, 4 * s, 2 * s);
+    }
+
+    private static void DrawBottomBadge(Graphics g, float s, FormatIconSpec spec)
+    {
         float bx = 16 * s, by = 164 * s, bw = 224 * s, bh = 64 * s;
-        using (var bannerShadow = new SolidBrush(Color.FromArgb(45, 0, 0, 0)))
-        {
-            FillRoundedRect(g, bannerShadow, bx, by + 4 * s, bw, bh, 12 * s);
-        }
-        using (var bannerBrush = new LinearGradientBrush(
-            new RectangleF(bx, by, bw, bh),
-            Lighten(spec.BadgeColor, 18),
-            Darken(spec.BadgeColor, 22),
-            LinearGradientMode.Vertical))
-        {
-            FillRoundedRect(g, bannerBrush, bx, by, bw, bh, 12 * s);
-        }
-        using (var bannerPen = new Pen(Darken(spec.BadgeColor, 40), 2.5f * s))
-        {
-            DrawRoundedRect(g, bannerPen, bx, by, bw, bh, 12 * s);
-        }
+        using (var shadow = new SolidBrush(Color.FromArgb(48, 0, 0, 0)))
+            FillRoundedRect(g, shadow, bx, by + 4 * s, bw, bh, 14 * s);
+        using (var grad = new LinearGradientBrush(new RectangleF(bx, by, bw, bh),
+            Lighten(spec.BadgeColor, 18), Darken(spec.BadgeColor, 22), LinearGradientMode.Vertical))
+            FillRoundedRect(g, grad, bx, by, bw, bh, 14 * s);
+        using (var border = new Pen(Darken(spec.BadgeColor, 42), 2.5f * s))
+            DrawRoundedRect(g, border, bx, by, bw, bh, 14 * s);
 
-        // Extension text (auto-fit for 2, 3, or 4 chars)
         float fontSize = spec.Label.Length switch
         {
             <= 2 => 44 * s,
             3 => 40 * s,
-            _ => 33 * s
+            4 => 34 * s,
+            _ => 29 * s
         };
         using var font = new Font("Segoe UI", fontSize, FontStyle.Bold, GraphicsUnit.Pixel);
         using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-
-        // Subtle text shadow
-        using (var textShadow = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
-        {
-            g.DrawString(spec.Label, font, textShadow, new RectangleF(bx, by + 3 * s, bw, bh), sf);
-        }
+        using (var tShadow = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
+            g.DrawString(spec.Label, font, tShadow, new RectangleF(bx, by + 3 * s, bw, bh), sf);
         g.DrawString(spec.Label, font, Brushes.White, new RectangleF(bx, by + 1 * s, bw, bh), sf);
     }
 
     private static void DrawBook(Graphics g, float s, float x, float y, float w, float h, Color color)
     {
         float rx = x * s, ry = y * s, rw = w * s, rh = h * s, rad = 8 * s;
-
-        // Book cover gradient
-        using (var brush = new LinearGradientBrush(
-            new RectangleF(rx, ry, rw, rh),
-            Lighten(color, 26),
-            Darken(color, 24),
-            LinearGradientMode.Vertical))
-        {
+        using (var brush = new LinearGradientBrush(new RectangleF(rx, ry, rw, rh),
+            Lighten(color, 26), Darken(color, 22), LinearGradientMode.Vertical))
             FillRoundedRect(g, brush, rx, ry, rw, rh, rad);
-        }
-
-        // Left spine highlight
-        using (var spineBrush = new SolidBrush(Color.FromArgb(55, 255, 255, 255)))
-        {
-            FillRoundedRect(g, spineBrush, rx + 4 * s, ry + 4 * s, 14 * s, rh - 8 * s, 4 * s);
-        }
-
-        // Right page edges (cream paper strip)
+        using (var spine = new SolidBrush(Color.FromArgb(55, 255, 255, 255)))
+            FillRoundedRect(g, spine, rx + 4 * s, ry + 4 * s, 14 * s, rh - 8 * s, 4 * s);
         float pageW = 24 * s;
-        using (var pageBrush = new LinearGradientBrush(
-            new RectangleF(rx + rw - pageW - 4 * s, ry + 6 * s, pageW, rh - 12 * s),
-            Color.FromArgb(250, 248, 238),
-            Color.FromArgb(222, 218, 200),
-            LinearGradientMode.Vertical))
-        {
-            FillRoundedRect(g, pageBrush, rx + rw - pageW - 4 * s, ry + 6 * s, pageW, rh - 12 * s, 3 * s);
-        }
-
-        // Outer book border
-        using (var pen = new Pen(Darken(color, 45), 2.5f * s))
-        {
+        using (var pages = new LinearGradientBrush(new RectangleF(rx + rw - pageW - 4 * s, ry + 6 * s, pageW, rh - 12 * s),
+            Color.FromArgb(252, 250, 240), Color.FromArgb(220, 216, 198), LinearGradientMode.Vertical))
+            FillRoundedRect(g, pages, rx + rw - pageW - 4 * s, ry + 6 * s, pageW, rh - 12 * s, 3 * s);
+        using (var pen = new Pen(Darken(color, 44), 2.4f * s))
             DrawRoundedRect(g, pen, rx, ry, rw, rh, rad);
-        }
     }
 
     private static GraphicsPath CreateFoldedDocPath(float x, float y, float w, float h, float fold, float r)
@@ -407,15 +456,6 @@ internal static class Program
         g.DrawPath(pen, path);
     }
 
-    private static Color Lighten(Color c, int amount) => Color.FromArgb(
-        c.A,
-        Math.Min(255, c.R + amount),
-        Math.Min(255, c.G + amount),
-        Math.Min(255, c.B + amount));
-
-    private static Color Darken(Color c, int amount) => Color.FromArgb(
-        c.A,
-        Math.Max(0, c.R - amount),
-        Math.Max(0, c.G - amount),
-        Math.Max(0, c.B - amount));
+    private static Color Lighten(Color c, int a) => Color.FromArgb(c.A, Math.Min(255, c.R + a), Math.Min(255, c.G + a), Math.Min(255, c.B + a));
+    private static Color Darken(Color c, int a) => Color.FromArgb(c.A, Math.Max(0, c.R - a), Math.Max(0, c.G - a), Math.Max(0, c.B - a));
 }

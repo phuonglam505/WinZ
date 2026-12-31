@@ -24,11 +24,12 @@
                     <ListBox x:Name="LstFormats">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <CheckBox IsChecked="{Binding IsSelected}" Margin="2,3">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Extension}" FontWeight="Bold" Width="62"/>
-                                        <TextBlock Text="{Binding Description}" Width="260"/>
-                                        <TextBlock Text="{Binding IconFileName}" Opacity="0.65"/>
+                                <CheckBox IsChecked="{Binding IsSelected}" Margin="2,3" VerticalContentAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Image Source="{Binding IconImage}" Width="22" Height="22" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Extension}" FontWeight="Bold" Width="62" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Description}" Width="250" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding IconFileName}" Opacity="0.65" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </CheckBox>
                             </DataTemplate>
