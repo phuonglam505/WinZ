@@ -1,6 +1,6 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
-$Version = "4.1.1"
+$Version = "5.0.0"
 $Root = $PSScriptRoot
 $IconsDir = Join-Path $Root "assets\icons"
 $DistDir = Join-Path $Root "dist\WinZ"
@@ -10,9 +10,18 @@ $FinalSetupExe = Join-Path $Root "dist\WinZ-Setup.exe"
 $ShaFile = Join-Path $Root "dist\SHA256SUMS.txt"
 $CppDir = Join-Path $Root "cpp"
 $ObjDir = Join-Path $Root "cpp\obj"
+$DepsInc = Join-Path $Root "cpp\deps\install\include"
+$DepsLib = Join-Path $Root "cpp\deps\install\lib"
 
 New-Item -ItemType Directory -Path $ObjDir -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $Root "dist") -Force | Out-Null
+
+# Ensure static libarchive + codecs (zlib, liblzma, zstd) are built
+if (-not (Test-Path (Join-Path $DepsLib "archive.lib"))) {
+    Write-Host "libarchive not built yet; running scripts\build-libarchive.ps1..." -ForegroundColor Yellow
+    powershell -ExecutionPolicy Bypass -File (Join-Path $Root "scripts\build-libarchive.ps1")
+    if ($LASTEXITCODE -ne 0) { throw "libarchive dependency build failed." }
+}
 
 # Locate MSVC vcvars64.bat
 $vcvars = "C:\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
@@ -33,26 +42,18 @@ if (-not (Test-Path (Join-Path $IconsDir "WinZ.ico")) -or (Get-ChildItem "$Icons
     Write-Host "  60 icons ready."
 }
 
-Write-Host "`n=== [2/5] Compiling WinZ.exe (Pure C++20 Win32 /O2 /MT + VERSIONINFO) ===" -ForegroundColor Cyan
-$cmdApp = "call `"$vcvars`" >nul && rc /nologo /fo `"$ObjDir\winz.res`" `"$CppDir\res\winz.rc`" && cl /nologo /std:c++20 /O2 /MT /EHsc /W3 /Fe:`"$ObjDir\WinZ.exe`" /Fo:`"$ObjDir\\`" `"$CppDir\src\main.cpp`" `"$ObjDir\winz.res`" /link /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:NO"
+Write-Host "`n=== [2/5] Compiling WinZ.exe (Pure C++20 Win32 + Static libarchive) ===" -ForegroundColor Cyan
+$libs = "`"$DepsLib\archive.lib`" `"$DepsLib\zlibstatic.lib`" `"$DepsLib\lzma.lib`" `"$DepsLib\zstd_static.lib`" bcrypt.lib"
+$cmdApp = "call `"$vcvars`" >nul && rc /nologo /fo `"$ObjDir\winz.res`" `"$CppDir\res\winz.rc`" && cl /nologo /std:c++20 /O2 /MT /EHsc /W3 /I`"$DepsInc`" /Fe:`"$ObjDir\WinZ.exe`" /Fo:`"$ObjDir\\`" `"$CppDir\src\main.cpp`" `"$ObjDir\winz.res`" $libs /link /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:NO"
 cmd /c $cmdApp
 if ($LASTEXITCODE -ne 0) { throw "C++ WinZ.exe build failed." }
 
-Write-Host "`n=== [3/5] Assembling dist\WinZ (WinZ.exe + 7-Zip + 60 Icons) ===" -ForegroundColor Cyan
+Write-Host "`n=== [3/5] Assembling dist\WinZ (Zero external EXE/DLL — WinZ.exe + 60 Icons) ===" -ForegroundColor Cyan
 if (Test-Path $DistDir) { Remove-Item $DistDir -Recurse -Force }
-New-Item -ItemType Directory -Path (Join-Path $DistDir "7z") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $DistDir "Icons") -Force | Out-Null
 
 Copy-Item (Join-Path $ObjDir "WinZ.exe") -Destination $DistDir -Force
 Copy-Item (Join-Path $IconsDir "*.ico") -Destination (Join-Path $DistDir "Icons") -Force
-
-$SevenZipSrc = @("C:\Program Files\7-Zip", "C:\Program Files (x86)\7-Zip") | Where-Object { Test-Path (Join-Path $_ "7z.exe") } | Select-Object -First 1
-if ($SevenZipSrc) {
-    foreach ($file in @("7z.exe", "7z.dll", "License.txt")) {
-        $srcFile = Join-Path $SevenZipSrc $file
-        if (Test-Path $srcFile) { Copy-Item $srcFile -Destination (Join-Path $DistDir "7z") -Force }
-    }
-}
 
 Write-Host "`n=== [4/5] Packing Portable ZIP & Installer Payload ===" -ForegroundColor Cyan
 if (Test-Path $PayloadZip) { Remove-Item $PayloadZip -Force }
@@ -67,7 +68,6 @@ if ($LASTEXITCODE -ne 0) { throw "C++ WinZ-Setup.exe build failed." }
 
 Remove-Item $PayloadZip -Force
 
-# Generate SHA-256 checksums for transparency
 $h1 = (Get-FileHash $FinalSetupExe -Algorithm SHA256).Hash.ToLower()
 $h2 = (Get-FileHash $PortableZip -Algorithm SHA256).Hash.ToLower()
 $h3 = (Get-FileHash (Join-Path $DistDir "WinZ.exe") -Algorithm SHA256).Hash.ToLower()
@@ -77,11 +77,11 @@ $h3 = (Get-FileHash (Join-Path $DistDir "WinZ.exe") -Algorithm SHA256).Hash.ToLo
     "$h3  WinZ.exe"
 ) | Set-Content -Path $ShaFile -Encoding ASCII
 
-$appSizeKB = [Math]::Round((Get-Item (Join-Path $DistDir "WinZ.exe")).Length / 1KB, 1)
+$appSizeMB = [Math]::Round((Get-Item (Join-Path $DistDir "WinZ.exe")).Length / 1MB, 2)
 $setupSizeMB = [Math]::Round((Get-Item $FinalSetupExe).Length / 1MB, 2)
 $zipSizeMB = [Math]::Round((Get-Item $PortableZip).Length / 1MB, 2)
-Write-Host "`nPure C++20 Win32 Build v$Version completed successfully!" -ForegroundColor Green
-Write-Host "  Portable App : $DistDir\WinZ.exe ($appSizeKB KB!)"
-Write-Host "  Portable ZIP : $PortableZip ($zipSizeMB MB)"
-Write-Host "  Installer EXE: $FinalSetupExe ($setupSizeMB MB)"
-Write-Host "  SHA256SUMS   : $ShaFile"
+Write-Host "`nPure C++20 Win32 + libarchive Build v$Version completed successfully!" -ForegroundColor Green
+Write-Host "  Self-contained App : $DistDir\WinZ.exe ($appSizeMB MB — zero external EXE/DLL!)"
+Write-Host "  Portable ZIP       : $PortableZip ($zipSizeMB MB)"
+Write-Host "  Installer EXE      : $FinalSetupExe ($setupSizeMB MB)"
+Write-Host "  SHA256SUMS         : $ShaFile"

@@ -11,8 +11,8 @@
 
 namespace winz {
 
-inline constexpr const wchar_t* WINZ_VERSION = L"4.1.1";
-inline constexpr const char*    WINZ_VERSION_A = "4.1.1";
+inline constexpr const wchar_t* WINZ_VERSION = L"5.0.0";
+inline constexpr const char*    WINZ_VERSION_A = "5.0.0";
 
 struct GitHubRelease {
     bool checked = false;
@@ -27,7 +27,7 @@ inline bool CheckGitHubUpdate(GitHubRelease& out) {
     out = GitHubRelease{};
     out.checked = true;
 
-    HINTERNET hSession = WinHttpOpen(L"WinZ-Updater/4.1.1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+    HINTERNET hSession = WinHttpOpen(L"WinZ-Updater/5.0.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!hSession) return false;
 
@@ -129,7 +129,7 @@ inline bool DownloadFileWithProgress(
     uc.dwUrlPathLength = 2048;
     if (!WinHttpCrackUrl(url.c_str(), (DWORD)url.size(), 0, &uc)) return false;
 
-    HINTERNET hSession = WinHttpOpen(L"WinZ-Updater/4.1.1", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+    HINTERNET hSession = WinHttpOpen(L"WinZ-Updater/5.0.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
         WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!hSession) return false;
 

@@ -22,7 +22,7 @@
 #include "i18n.h"
 #include "formats.h"
 #include "shell_reg.h"
-#include "sevenzip.h"
+#include "archive_engine.h"
 #include "updater.h"
 
 #pragma comment(lib, "user32.lib")
@@ -168,8 +168,7 @@ static std::wstring BrowseOpenArchive(HWND owner) {
 struct ProgressDlgCtx {
     std::wstring title;
     std::wstring desc;
-    std::wstring cmd;
-    uint64_t total_bytes = 0;
+    std::function<bool(TaskCtrl&, const std::function<void(const ProgressUpdate&)>&, std::wstring&)> work;
     TaskCtrl ctrl;
     bool success = false;
     std::wstring error;
@@ -194,7 +193,7 @@ static LRESULT CALLBACK ProgressWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
         HWND hDesc = CreateWindowW(L"STATIC", ctx->desc.c_str(), WS_CHILD | WS_VISIBLE | SS_PATHELLIPSIS, 20, 16, 460, 22, hwnd, nullptr, nullptr, nullptr);
         SendMessageW(hDesc, WM_SETFONT, (WPARAM)fb, TRUE);
 
-        ctx->hStatus = CreateWindowW(L"STATIC", L"Initializing 7-Zip core...", WS_CHILD | WS_VISIBLE | SS_PATHELLIPSIS, 20, 42, 460, 20, hwnd, (HMENU)IDC_PROG_STATUS, nullptr, nullptr);
+        ctx->hStatus = CreateWindowW(L"STATIC", L"Initializing libarchive...", WS_CHILD | WS_VISIBLE | SS_PATHELLIPSIS, 20, 42, 460, 20, hwnd, (HMENU)IDC_PROG_STATUS, nullptr, nullptr);
         SendMessageW(ctx->hStatus, WM_SETFONT, (WPARAM)f, TRUE);
 
         ctx->hBar = CreateWindowW(PROGRESS_CLASSW, nullptr, WS_CHILD | WS_VISIBLE | PBS_SMOOTH, 20, 70, 460, 18, hwnd, (HMENU)IDC_PROG_BAR, nullptr, nullptr);
@@ -211,7 +210,7 @@ static LRESULT CALLBACK ProgressWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
         SendMessageW(ctx->hCancel, WM_SETFONT, (WPARAM)f, TRUE);
 
         std::thread([hwnd, ctx]() {
-            ctx->success = Run7zWithProgress(ctx->cmd, ctx->total_bytes, ctx->ctrl,
+            ctx->success = ctx->work(ctx->ctrl,
                 [hwnd, ctx](const ProgressUpdate& u) {
                     {
                         std::lock_guard<std::mutex> lk(ctx->mtx);
@@ -266,7 +265,13 @@ static LRESULT CALLBACK ProgressWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-static bool RunModalProgress(HWND owner, const std::wstring& title, const std::wstring& desc, const std::wstring& cmd, uint64_t totalBytes, std::wstring& errOut) {
+static bool RunModalProgress(
+    HWND owner,
+    const std::wstring& title,
+    const std::wstring& desc,
+    std::function<bool(TaskCtrl&, const std::function<void(const ProgressUpdate&)>&, std::wstring&)> work,
+    std::wstring& errOut)
+{
     static bool reg = false;
     if (!reg) {
         WNDCLASSW wc{};
@@ -283,8 +288,7 @@ static bool RunModalProgress(HWND owner, const std::wstring& title, const std::w
     ProgressDlgCtx ctx;
     ctx.title = title;
     ctx.desc = desc;
-    ctx.cmd = cmd;
-    ctx.total_bytes = totalBytes;
+    ctx.work = std::move(work);
 
     int w = 516, h = 210;
     int x = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
@@ -887,50 +891,24 @@ static void NavigateUp() {
 }
 
 static void DoExtract(HWND owner, const std::wstring& archive, const std::wstring& destDir, const std::vector<std::wstring>& specific = {}) {
-    std::wstring exe = Find7zExe();
-    if (exe.empty()) { MessageBoxW(owner, L"7z.exe not found.", L"WinZ", MB_OK | MB_ICONERROR); return; }
-
-    uint64_t totalBytes = 0;
-    std::vector<ArchiveEntry> entries;
-    ArchiveSummary summary;
-    std::wstring err;
-    if (ListArchive(archive, g_app.archive_password, entries, summary, err)) {
-        for (const auto& e : entries) {
-            if (!ValidateSafeEntry(e.full_path, e.attributes, err)) {
-                MessageBoxW(owner, err.c_str(), L"WinZ Security", MB_OK | MB_ICONERROR);
-                return;
-            }
-        }
-        totalBytes = summary.total_uncompressed > 0 ? summary.total_uncompressed : summary.physical_size;
-    }
-    if (totalBytes == 0) {
-        std::error_code ec;
-        totalBytes = std::filesystem::file_size(archive, ec);
-    }
-
-    CreateDirectoryW(destDir.c_str(), nullptr);
-    std::wstring cmd = QuoteArg(exe) + L" x " + QuoteArg(L"-o" + ToExtendedPath(destDir)) + L" -aoa -sccUTF-8 -bsp1 -y " +
-        (g_app.archive_password.empty() ? L"-p" : QuoteArg(L"-p" + g_app.archive_password)) +
-        L" -- " + QuoteArg(ToExtendedPath(archive));
-    for (const auto& s : specific) cmd += L" " + QuoteArg(s);
-
     std::wstring fname = archive.substr(archive.find_last_of(L"\\/") + 1);
-    if (!RunModalProgress(owner, Tr(g_app.lang, "tb_extract"), L"Extracting " + fname, cmd, totalBytes, err)) {
+    std::wstring pw = g_app.archive_password;
+    std::wstring err;
+    auto work = [archive, destDir, specific, pw](TaskCtrl& ctrl, const std::function<void(const ProgressUpdate&)>& cb, std::wstring& e) {
+        return ExtractArchive(archive, destDir, specific, pw, ctrl, cb, e);
+    };
+    if (!RunModalProgress(owner, Tr(g_app.lang, "tb_extract"), L"Extracting " + fname, work, err)) {
         MessageBoxW(owner, err.c_str(), L"WinZ", MB_OK | MB_ICONERROR);
     }
 }
 
 static void DoCompress(HWND owner, const std::vector<std::wstring>& sources, const std::wstring& archivePath, const std::wstring& fmt = L"7z") {
-    std::wstring exe = Find7zExe();
-    if (exe.empty()) { MessageBoxW(owner, L"7z.exe not found.", L"WinZ", MB_OK | MB_ICONERROR); return; }
-
-    uint64_t totalBytes = EstimateTotalBytes(sources);
-    std::wstring cmd = QuoteArg(exe) + L" a -t" + fmt + L" -mx=5 -sccUTF-8 -bsp1 -y -- " + QuoteArg(ToExtendedPath(archivePath));
-    for (const auto& s : sources) cmd += L" " + QuoteArg(ToExtendedPath(s));
-
     std::wstring fname = archivePath.substr(archivePath.find_last_of(L"\\/") + 1);
     std::wstring err;
-    if (!RunModalProgress(owner, Tr(g_app.lang, "tb_add"), L"Creating " + fname, cmd, totalBytes, err)) {
+    auto work = [sources, archivePath, fmt](TaskCtrl& ctrl, const std::function<void(const ProgressUpdate&)>& cb, std::wstring& e) {
+        return CompressArchive(sources, archivePath, fmt, ctrl, cb, e);
+    };
+    if (!RunModalProgress(owner, Tr(g_app.lang, "tb_add"), L"Creating " + fname, work, err)) {
         MessageBoxW(owner, err.c_str(), L"WinZ", MB_OK | MB_ICONERROR);
     }
 }
@@ -945,12 +923,13 @@ static void DoDeleteSelected(HWND owner) {
     if (MessageBoxW(owner, Tr(g_app.lang, "del_confirm").c_str(), L"WinZ", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
 
     if (!g_app.open_archive.empty()) {
-        std::wstring exe = Find7zExe();
-        if (exe.empty()) return;
-        std::wstring cmd = QuoteArg(exe) + L" d -sccUTF-8 -bsp1 -y -- " + QuoteArg(ToExtendedPath(g_app.open_archive));
-        for (const auto& s : sel) cmd += L" " + QuoteArg(s);
+        std::wstring arc = g_app.open_archive;
+        std::wstring pw = g_app.archive_password;
         std::wstring err;
-        if (RunModalProgress(owner, Tr(g_app.lang, "tb_delete"), L"Deleting items...", cmd, 0, err))
+        auto work = [arc, sel, pw](TaskCtrl& ctrl, const std::function<void(const ProgressUpdate&)>& cb, std::wstring& e) {
+            return DeleteFromArchive(arc, sel, pw, ctrl, cb, e);
+        };
+        if (RunModalProgress(owner, Tr(g_app.lang, "tb_delete"), L"Deleting items...", work, err))
             OpenArchive(g_app.open_archive);
         else
             MessageBoxW(owner, err.c_str(), L"WinZ", MB_OK | MB_ICONERROR);
@@ -1217,12 +1196,12 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     arc = g_app.rows[idx].full_path;
             }
             if (!arc.empty()) {
-                std::wstring exe = Find7zExe();
                 std::wstring err;
-                std::error_code ec;
-                uint64_t sz = std::filesystem::file_size(arc, ec);
-                std::wstring cmd = QuoteArg(exe) + L" t -sccUTF-8 -bsp1 -y -- " + QuoteArg(ToExtendedPath(arc));
-                if (RunModalProgress(hwnd, Tr(g_app.lang, "tb_test"), L"Testing " + arc, cmd, sz, err))
+                std::wstring pw = g_app.archive_password;
+                auto work = [arc, pw](TaskCtrl& ctrl, const std::function<void(const ProgressUpdate&)>& cb, std::wstring& e) {
+                    return TestArchive(arc, pw, ctrl, cb, e);
+                };
+                if (RunModalProgress(hwnd, Tr(g_app.lang, "tb_test"), L"Testing " + arc, work, err))
                     MessageBoxW(hwnd, L"Archive integrity OK! No errors found.", L"WinZ", MB_OK | MB_ICONINFORMATION);
                 else
                     MessageBoxW(hwnd, err.c_str(), L"WinZ", MB_OK | MB_ICONERROR);
@@ -1320,11 +1299,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int nCmdShow) {
             return 0;
         }
         if (cmd == L"--test" && args.size() >= 2) {
-            std::wstring exe = Find7zExe(), err;
-            std::error_code ec;
-            uint64_t sz = std::filesystem::file_size(args[1], ec);
-            std::wstring c = QuoteArg(exe) + L" t -sccUTF-8 -bsp1 -y -- " + QuoteArg(ToExtendedPath(args[1]));
-            if (RunModalProgress(nullptr, Tr(g_app.lang, "tb_test"), L"Testing " + args[1], c, sz, err))
+            std::wstring arc = args[1], err;
+            auto work = [arc](TaskCtrl& ctrl, const std::function<void(const ProgressUpdate&)>& cb, std::wstring& e) {
+                return TestArchive(arc, L"", ctrl, cb, e);
+            };
+            if (RunModalProgress(nullptr, Tr(g_app.lang, "tb_test"), L"Testing " + arc, work, err))
                 MessageBoxW(nullptr, L"Archive integrity OK!", L"WinZ", MB_OK | MB_ICONINFORMATION);
             else
                 MessageBoxW(nullptr, err.c_str(), L"WinZ", MB_OK | MB_ICONERROR);

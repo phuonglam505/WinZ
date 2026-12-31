@@ -7,3 +7,7 @@ cpp/obj/
 *.user
 *.suo
 *.pdb
+
+# Static libarchive build cache & C++ object files
+cpp/deps/
+cpp/obj/
