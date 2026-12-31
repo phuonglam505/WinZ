@@ -200,11 +200,11 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         g_fontTitle = MkFont(15, true);
 
         g_hTitle = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE, 20, 12, 500, 28, hwnd, nullptr, nullptr, nullptr);
-        g_hSub   = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE, 20, 42, 500, 20, hwnd, nullptr, nullptr, nullptr);
+        g_hSub   = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_NOPREFIX, 20, 42, 500, 20, hwnd, nullptr, nullptr, nullptr);
         SendMessageW(g_hTitle, WM_SETFONT, (WPARAM)g_fontTitle, TRUE);
         SendMessageW(g_hSub, WM_SETFONT, (WPARAM)g_font, TRUE);
 
-        g_hLblLang = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE, 20, 78, 190, 22, hwnd, nullptr, nullptr, nullptr);
+        g_hLblLang = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_NOPREFIX, 20, 78, 190, 22, hwnd, nullptr, nullptr, nullptr);
         g_hComboLang = CreateWindowW(L"COMBOBOX", nullptr, WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, 214, 74, 310, 260, hwnd, (HMENU)IDC_LANG, nullptr, nullptr);
         SendMessageW(g_hLblLang, WM_SETFONT, (WPARAM)g_fontBold, TRUE);
         SendMessageW(g_hComboLang, WM_SETFONT, (WPARAM)g_font, TRUE);
@@ -329,7 +329,7 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 
                     std::wstring uk = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WinZ";
                     RegSetSz(uk, L"DisplayName", L"WinZ");
-                    RegSetSz(uk, L"DisplayVersion", L"5.0.1");
+                    RegSetSz(uk, L"DisplayVersion", L"5.1.0");
                     RegSetSz(uk, L"Publisher", L"phuonglam.io.vn (WinZ Open Source)");
                     RegSetSz(uk, L"DisplayIcon", ico);
                     RegSetSz(uk, L"InstallLocation", dir);

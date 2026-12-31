@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = "Stop"
 
-$Version = "5.0.1"
+$Version = "5.1.0"
 $Root = $PSScriptRoot
 $IconsDir = Join-Path $Root "assets\icons"
 $DistDir = Join-Path $Root "dist\WinZ"
@@ -44,7 +44,7 @@ if (-not (Test-Path (Join-Path $IconsDir "WinZ.ico")) -or (Get-ChildItem "$Icons
 
 Write-Host "`n=== [2/5] Compiling WinZ.exe (Pure C++20 Win32 + Static libarchive) ===" -ForegroundColor Cyan
 $libs = "`"$DepsLib\archive.lib`" `"$DepsLib\zlibstatic.lib`" `"$DepsLib\lzma.lib`" `"$DepsLib\zstd_static.lib`" bcrypt.lib"
-$cmdApp = "call `"$vcvars`" >nul && rc /nologo /fo `"$ObjDir\winz.res`" `"$CppDir\res\winz.rc`" && cl /nologo /std:c++20 /O2 /MT /EHsc /W3 /I`"$DepsInc`" /Fe:`"$ObjDir\WinZ.exe`" /Fo:`"$ObjDir\\`" `"$CppDir\src\main.cpp`" `"$ObjDir\winz.res`" $libs /link /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:NO"
+$cmdApp = "call `"$vcvars`" >nul && rc /nologo /fo `"$ObjDir\winz.res`" `"$CppDir\res\winz.rc`" && cl /nologo /utf-8 /std:c++20 /O2 /MT /EHsc /W3 /I`"$DepsInc`" /Fe:`"$ObjDir\WinZ.exe`" /Fo:`"$ObjDir\\`" `"$CppDir\src\main.cpp`" `"$ObjDir\winz.res`" $libs /link /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:NO"
 cmd /c $cmdApp
 if ($LASTEXITCODE -ne 0) { throw "C++ WinZ.exe build failed." }
 
@@ -62,7 +62,7 @@ Compress-Archive -Path (Join-Path $DistDir "*") -DestinationPath $PayloadZip -Co
 Copy-Item $PayloadZip -Destination $PortableZip -Force
 
 Write-Host "`n=== [5/5] Compiling clean WinZ-Setup.exe (Zero shell spawns + VERSIONINFO) ===" -ForegroundColor Cyan
-$cmdSetup = "call `"$vcvars`" >nul && rc /nologo /fo `"$ObjDir\setup.res`" `"$CppDir\res\setup.rc`" && cl /nologo /std:c++20 /O2 /MT /EHsc /W3 /Fe:`"$FinalSetupExe`" /Fo:`"$ObjDir\\`" `"$CppDir\src\setup_main.cpp`" `"$ObjDir\setup.res`" /link /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:NO"
+$cmdSetup = "call `"$vcvars`" >nul && rc /nologo /fo `"$ObjDir\setup.res`" `"$CppDir\res\setup.rc`" && cl /nologo /utf-8 /std:c++20 /O2 /MT /EHsc /W3 /Fe:`"$FinalSetupExe`" /Fo:`"$ObjDir\\`" `"$CppDir\src\setup_main.cpp`" `"$ObjDir\setup.res`" /link /SUBSYSTEM:WINDOWS /DYNAMICBASE /NXCOMPAT /HIGHENTROPYVA /MANIFEST:NO"
 cmd /c $cmdSetup
 if ($LASTEXITCODE -ne 0) { throw "C++ WinZ-Setup.exe build failed." }
 

@@ -620,7 +620,7 @@ static LRESULT CALLBACK SettingsWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
         HFONT f = g_app.hFont;
         HFONT fb = g_app.hFontBold;
 
-        HWND hL1 = CreateWindowW(L"STATIC", Tr(g_app.lang, "setup_lang").c_str(), WS_CHILD | WS_VISIBLE, 20, 18, 440, 20, hwnd, nullptr, nullptr, nullptr);
+        HWND hL1 = CreateWindowW(L"STATIC", Tr(g_app.lang, "setup_lang").c_str(), WS_CHILD | WS_VISIBLE | SS_NOPREFIX, 20, 18, 440, 20, hwnd, nullptr, nullptr, nullptr);
         SendMessageW(hL1, WM_SETFONT, (WPARAM)fb, TRUE);
 
         hLangCombo = CreateWindowW(L"COMBOBOX", nullptr, WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, 20, 42, 440, 260, hwnd, (HMENU)IDC_SET_LANG, nullptr, nullptr);

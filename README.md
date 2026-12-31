@@ -1,6 +1,6 @@
 # WinZ — Ultra-Light Native Archive Manager for Windows 10 & 11
 
-**WinZ v5.0.1** is a fast, free, open-source archive manager for Windows written in **Pure C++20 Win32 API** and statically linked with **libarchive 3.7.7** (`zlib`, `liblzma/xz`, `zstd`, and Windows CNG/bcrypt).
+**WinZ v5.1.0** is a fast, free, open-source archive manager for Windows written in **Pure C++20 Win32 API** and statically linked with **libarchive 3.7.7** (`zlib`, `liblzma/xz`, `zstd`, and Windows CNG/bcrypt).
 
 - **Website**: https://phuonglam505.github.io/winz.html (`phuonglam.io.vn`)
 - **Email**: hophuonglam@outlook.com
@@ -16,7 +16,7 @@
   - Byte-accurate live progress (`%`, `MB/s`, `ETA`), instant Pause/Cancel, Zip Slip & symlink protection, and `\\?\` Long Path support.
 - **60 Custom Multi-Resolution Icons (16px–256px)**: Automatically associated with 65+ archive, ISO, and virtual disk formats.
 - **Unified 0ms Context Menu**: Clean `WinZ ►` cascading menu on Windows 10 & Windows 11 (with optional Windows 11 Classic Menu toggle).
-- **16 Languages**: English (default), Vietnamese, Chinese (SC/TC), Japanese, Korean, Thai, Hindi, French, German, Spanish, Portuguese, Russian, Italian, Indonesian, and Arabic.
+- **72 Official National Languages**: English (default), Vietnamese, Chinese (SC/TC), Japanese, Korean, Thai, Hindi, French, German, Spanish, Portuguese, Russian, Italian, Indonesian, Arabic, Turkish, Polish, Dutch, Ukrainian, Czech, Slovak, Hungarian, Romanian, Bulgarian, Greek, Swedish, Norwegian, Danish, Finnish, Icelandic, Estonian, Latvian, Lithuanian, Croatian, Serbian, Slovenian, Bosnian, Macedonian, Albanian, Belarusian, Georgian, Armenian, Azerbaijani, Kazakh, Uzbek, Turkmen, Kyrgyz, Tajik, Mongolian, Malay, Filipino, Burmese, Khmer, Lao, Bengali, Urdu, Nepali, Sinhala, Tamil, Persian, Pashto, Hebrew, Swahili, Amharic, Somali, Afrikaans, Maltese, Irish, Luxembourgish, Catalan, and Haitian Creole.
 - **Built-in About & Auto-Update**: Automatically detects new GitHub releases on startup and downloads/installs updates directly inside the About dialog.
 
 ---
@@ -54,7 +54,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Outputs in `dist\`:
 - `dist\WinZ\WinZ.exe` — self-contained executable
-- `dist\WinZ-v5.0.1-Portable.zip` — portable package
+- `dist\WinZ-v5.1.0-Portable.zip` — portable package
 - `dist\WinZ-Setup.exe` — single-file Win32 COM installer & uninstaller
 - `dist\SHA256SUMS.txt` — SHA-256 verification hashes
 
