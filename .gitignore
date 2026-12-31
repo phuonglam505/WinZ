@@ -2,6 +2,7 @@ bin/
 obj/
 dist/
 rust/target/
+cpp/obj/
 .vs/
 *.user
 *.suo

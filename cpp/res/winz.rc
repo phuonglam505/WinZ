@@ -1,0 +1,4 @@
+#include <winresrc.h>
+
+1 ICON "..\\..\\assets\\icons\\WinZ.ico"
+1 RT_MANIFEST "winz.manifest"
