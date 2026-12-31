@@ -3246,13 +3246,14 @@ dependencies = [
 
 [[package]]
 name = "winz-setup"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "eframe",
  "egui",
  "rfd",
  "windows-sys 0.59.0",
  "winresource",
+ "winz-core",
  "zip",
 ]
 

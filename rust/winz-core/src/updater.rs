@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use crate::sevenzip::{format_size, TransferProgress};
 
-pub const CURRENT_VERSION: &str = "3.0.0";
+pub const CURRENT_VERSION: &str = "3.1.0";
 const LATEST_RELEASE_API: &str = "https://api.github.com/repos/phuonglam505/WinZ/releases/latest";
 
 #[derive(Debug, Clone)]

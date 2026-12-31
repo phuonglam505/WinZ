@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
 
+mod ui_theme;
+
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -7,7 +9,7 @@ use std::process::Command;
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
 
-use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, RichText, TextureHandle, Vec2};
+use eframe::egui::{self, Color32, RichText, Stroke, TextureHandle, Vec2};
 use winz_core::formats::{find_by_extension, is_archive_path, ALL_FORMATS};
 use winz_core::i18n::{tr, SUPPORTED_LANGUAGES};
 use winz_core::security::suggest_archive_base_name;
@@ -94,7 +96,8 @@ fn main() {
         "WinZ",
         options,
         Box::new(move |cc| {
-            setup_vietnamese_fonts(&cc.egui_ctx);
+            ui_theme::load_multilingual_fonts(&cc.egui_ctx, &settings.language, false);
+            ui_theme::apply_fluent_theme(&cc.egui_ctx, settings.theme);
             Ok(Box::new(WinZApp::new(cc, settings, mode)))
         }),
     );
@@ -126,22 +129,6 @@ fn parse_startup_mode(args: &[String]) -> StartupMode {
         "--test" if args.len() >= 2 => StartupMode::TestArchive { archive: PathBuf::from(&args[1]) },
         _ => StartupMode::Normal(Some(PathBuf::from(&args[0]))),
     }
-}
-
-fn setup_vietnamese_fonts(ctx: &egui::Context) {
-    let mut fonts = FontDefinitions::default();
-    for path in [r"C:\Windows\Fonts\segoeui.ttf", r"C:\Windows\Fonts\arial.ttf"] {
-        if let Ok(bytes) = fs::read(path) {
-            fonts.font_data.insert("win_ui".into(), FontData::from_owned(bytes));
-            fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "win_ui".into());
-            break;
-        }
-    }
-    if let Ok(bytes) = fs::read(r"C:\Windows\Fonts\consola.ttf") {
-        fonts.font_data.insert("win_mono".into(), FontData::from_owned(bytes));
-        fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "win_mono".into());
-    }
-    ctx.set_fonts(fonts);
 }
 
 fn load_window_icon() -> Option<egui::IconData> {
@@ -249,8 +236,7 @@ struct WinZApp {
 }
 
 impl WinZApp {
-    fn new(cc: &eframe::CreationContext<'_>, settings: AppSettings, mode: StartupMode) -> Self {
-        apply_theme(&cc.egui_ctx, settings.theme);
+    fn new(_cc: &eframe::CreationContext<'_>, settings: AppSettings, mode: StartupMode) -> Self {
         let desktop = std::env::var("USERPROFILE").map(|u| PathBuf::from(u).join("Desktop")).unwrap_or_else(|_| PathBuf::from("."));
 
         let mut app = Self {
@@ -842,7 +828,7 @@ impl eframe::App for WinZApp {
         if self.compact_job_mode {
             egui::CentralPanel::default().show(ctx, |ui| {
                 if let Some(job) = &self.active_job {
-                    draw_progress_ui(ctx, ui, job);
+                    draw_progress_ui(ctx, ui, job, &self.settings.language);
                 } else if let Some((title, msg)) = self.info_message.clone() {
                     ui.heading(&title);
                     ui.add_space(8.0);
@@ -868,16 +854,23 @@ impl eframe::App for WinZApp {
 
         let lang = self.settings.language.clone();
 
-        // Top Toolbar (WinRAR-inspired, ultra-clean)
-        egui::TopBottomPanel::top("toolbar").show(ctx, |ui| {
-            ui.add_space(4.0);
+        // Top Modern Fluent Toolbar
+        egui::TopBottomPanel::top("toolbar").frame(
+            egui::Frame::none()
+                .fill(ctx.style().visuals.window_fill)
+                .stroke(Stroke::new(1.0, ctx.style().visuals.widgets.noninteractive.bg_stroke.color))
+                .inner_margin(egui::Margin::symmetric(12.0, 8.0))
+        ).show(ctx, |ui| {
+            let accent = Color32::from_rgb(0, 103, 192);
             ui.horizontal_wrapped(|ui| {
-                if ui.button(format!("📂 {}", tr(&lang, "btn_open"))).clicked() {
+                let btn_open = egui::Button::new(RichText::new(format!("📂 {}", tr(&lang, "btn_open"))).strong());
+                if ui.add(btn_open).clicked() {
                     if let Some(file) = rfd::FileDialog::new().pick_file() {
                         self.open_archive_file(file, None);
                     }
                 }
-                if ui.button(format!("➕ {}", tr(&lang, "tb_add"))).clicked() {
+                let btn_add = egui::Button::new(RichText::new(format!("➕ {}", tr(&lang, "tb_add"))).color(Color32::WHITE).strong()).fill(accent);
+                if ui.add(btn_add).clicked() {
                     let sel: Vec<PathBuf> = self.selected_indices.iter().filter_map(|&i| self.rows.get(i)?.fs_path.clone()).collect();
                     if !sel.is_empty() {
                         self.open_add_dialog(sel);
@@ -885,7 +878,8 @@ impl eframe::App for WinZApp {
                         self.open_add_dialog(files);
                     }
                 }
-                if ui.button(format!("📤 {}", tr(&lang, "tb_extract"))).clicked() {
+                let btn_ext = egui::Button::new(RichText::new(format!("📤 {}", tr(&lang, "tb_extract"))).color(Color32::WHITE).strong()).fill(Color32::from_rgb(16, 124, 65));
+                if ui.add(btn_ext).clicked() {
                     if let Some(arc) = self.open_archive.clone() {
                         let spec: Vec<String> = self.selected_indices.iter().filter_map(|&i| self.rows.get(i)?.archive_entry.as_ref().map(|e| e.full_path.clone())).collect();
                         self.open_extract_dialog(arc, spec);
@@ -904,7 +898,7 @@ impl eframe::App for WinZApp {
                         if !entries.is_empty() {
                             let res = delete_from_archive(&arc, &entries, self.archive_password.as_deref(), &TaskControl::new(), |_| {});
                             if res.success { self.open_archive_file(arc, self.archive_password.clone()); }
-                            else { self.info_message = Some(("Lỗi xóa".into(), res.error)); }
+                            else { self.info_message = Some(("WinZ".into(), res.error)); }
                         }
                     }
                 }
@@ -912,17 +906,18 @@ impl eframe::App for WinZApp {
                 if ui.button(format!("ℹ {}", tr(&lang, "tb_info"))).clicked() {
                     if let Some(s) = &self.archive_summary {
                         let saved = if s.total_uncompressed > 0 { (1.0 - (s.physical_size as f64 / s.total_uncompressed as f64)) * 100.0 } else { 0.0 };
-                        self.info_message = Some(("Thông tin tệp nén".into(), format!(
-                            "Tệp: {}\nĐịnh dạng: {} | Thuật toán: {}\nSố tệp: {} | Số thư mục: {}\nGốc: {} → Nén: {} (Tiết kiệm {:.1}%)",
-                            s.file_path, s.archive_type, s.method, s.file_count, s.folder_count,
+                        self.info_message = Some((tr(&lang, "tb_info").into(), format!(
+                            "{}\n{} | {}\n{} / {} → {} ({:.1}%)",
+                            s.file_path, s.archive_type, s.method, s.file_count,
                             format_size(s.total_uncompressed), format_size(s.physical_size), saved
                         )));
                     }
                 }
                 if ui.button(format!("🔑 {}", tr(&lang, "tb_password"))).clicked() {
-                    self.password_dialog = Some(("Nhập mật khẩu mặc định cho phiên làm việc:".into(), self.archive_password.clone().unwrap_or_default(), None));
+                    self.password_dialog = Some((tr(&lang, "lbl_password").into(), self.archive_password.clone().unwrap_or_default(), None));
                 }
                 if ui.button(format!("⚙ {}", tr(&lang, "tb_settings"))).clicked() {
+                    ui_theme::load_multilingual_fonts(ctx, &self.settings.language, true);
                     self.settings_dialog = Some(SettingsState {
                         tab: 0,
                         selected_exts: ALL_FORMATS.iter().map(|f| f.default_associate).collect(),
@@ -938,42 +933,41 @@ impl eframe::App for WinZApp {
                 }
             });
 
-            ui.separator();
-            // Address Bar + Filter + Preview toggle
+            ui.add_space(6.0);
+            // Modern Address Bar + Filter + Preview toggle
             ui.horizontal(|ui| {
                 if ui.button(tr(&lang, "btn_up")).clicked() { self.navigate_up(); }
                 if ui.button("⟳").clicked() {
                     if let Some(arc) = self.open_archive.clone() { self.open_archive_file(arc, self.archive_password.clone()); }
                     else { self.refresh_rows(); }
                 }
-                let addr_resp = ui.add_sized([ui.available_width() - 290.0, 24.0], egui::TextEdit::singleline(&mut self.address_input));
+                let addr_resp = ui.add_sized([ui.available_width() - 295.0, 26.0], egui::TextEdit::singleline(&mut self.address_input));
                 if addr_resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     let p = PathBuf::from(self.address_input.trim());
                     self.navigate_to(&p);
                 }
-                if ui.add_sized([180.0, 24.0], egui::TextEdit::singleline(&mut self.filter).hint_text("Lọc nhanh...")).changed() {
+                if ui.add_sized([185.0, 26.0], egui::TextEdit::singleline(&mut self.filter).hint_text(tr(&lang, "filter_hint"))).changed() {
                     self.refresh_rows();
                 }
-                if ui.selectable_label(self.settings.show_preview, tr(&lang, "btn_preview")).clicked() {
+                if ui.selectable_label(self.settings.show_preview, format!("👁 {}", tr(&lang, "btn_preview"))).clicked() {
                     self.settings.show_preview = !self.settings.show_preview;
                     self.settings.save();
                 }
             });
-            ui.add_space(2.0);
         });
 
         // Status Bar
         egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(format!("Đã chọn: {} mục", self.selected_indices.len()));
+                ui.label(format!("{}: {} {}", tr(&lang, "selected"), self.selected_indices.len(), tr(&lang, "items")));
                 ui.separator();
                 if let Some(s) = &self.archive_summary {
-                    ui.label(format!("Tổng: {} tệp, {} thư mục ({} → {})", s.file_count, s.folder_count, format_size(s.total_uncompressed), format_size(s.physical_size)));
+                    ui.label(format!("{} / {} ({} → {})", s.file_count, s.folder_count, format_size(s.total_uncompressed), format_size(s.physical_size)));
                     if s.has_encrypted {
                         ui.colored_label(Color32::from_rgb(31, 136, 61), "🔒 AES-256");
                     }
                 } else {
-                    ui.label(format!("Thư mục hiện tại: {} mục", self.rows.iter().filter(|r| !r.is_up).count()));
+                    ui.label(format!("{}: {} {}", tr(&lang, "current_folder"), self.rows.iter().filter(|r| !r.is_up).count(), tr(&lang, "items")));
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let eng = if find_7z_exe().is_some() { tr(&lang, "engine_ready") } else { tr(&lang, "engine_missing") };
@@ -984,8 +978,9 @@ impl eframe::App for WinZApp {
 
         // Optional Right Quick Preview Panel
         if self.settings.show_preview {
-            egui::SidePanel::right("preview_panel").default_width(280.0).min_width(180.0).show(ctx, |ui| {
-                ui.heading(&self.preview_header);
+            egui::SidePanel::right("preview_panel").default_width(290.0).min_width(190.0).show(ctx, |ui| {
+                ui.add_space(4.0);
+                ui.heading(if self.preview_text.is_none() && self.preview_texture.is_none() { tr(&lang, "preview_title") } else { &self.preview_header });
                 ui.separator();
                 if let Some(tex) = &self.preview_texture {
                     let avail = ui.available_size();
@@ -997,7 +992,7 @@ impl eframe::App for WinZApp {
                         ui.add(egui::TextEdit::multiline(&mut txt.clone()).font(egui::TextStyle::Monospace).desired_width(f32::INFINITY));
                     });
                 } else {
-                    ui.label(RichText::new("Chọn tệp ảnh hoặc văn bản để xem nhanh không cần giải nén toàn bộ.").weak());
+                    ui.label(RichText::new(tr(&lang, "preview_empty")).weak());
                 }
             });
         }
@@ -1067,7 +1062,7 @@ impl WinZApp {
     fn draw_modals(&mut self, ctx: &egui::Context) {
         if let Some(job) = &self.active_job {
             egui::Window::new(&job.title).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO).fixed_size([480.0, 175.0]).show(ctx, |ui| {
-                draw_progress_ui(ctx, ui, job);
+                draw_progress_ui(ctx, ui, job, &self.settings.language);
             });
         }
 
@@ -1196,22 +1191,23 @@ impl WinZApp {
         // Settings Dialog
         let mut close_set = false;
         let mut apply_set = false;
+        let lang = self.settings.language.clone();
         if let Some(dlg) = &mut self.settings_dialog {
-            egui::Window::new("Cài đặt WinZ — Biểu tượng, Trình đơn chuột phải & Ngôn ngữ").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO).fixed_size([560.0, 420.0]).show(ctx, |ui| {
+            egui::Window::new(tr(&lang, "dlg_set_title")).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO).fixed_size([560.0, 430.0]).show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut dlg.tab, 0, "Định dạng & 60 Biểu tượng");
-                    ui.selectable_value(&mut dlg.tab, 1, "Trình đơn chuột phải (Win 10/11)");
-                    ui.selectable_value(&mut dlg.tab, 2, "Ngôn ngữ & Giao diện");
+                    ui.selectable_value(&mut dlg.tab, 0, tr(&lang, "tab_formats"));
+                    ui.selectable_value(&mut dlg.tab, 1, tr(&lang, "tab_ctxmenu"));
+                    ui.selectable_value(&mut dlg.tab, 2, tr(&lang, "tab_lang_theme"));
                 });
                 ui.separator();
                 match dlg.tab {
                     0 => {
                         ui.horizontal(|ui| {
-                            if ui.button("Chọn tất cả").clicked() { dlg.selected_exts.fill(true); }
-                            if ui.button("Chọn phổ biến").clicked() {
+                            if ui.button(tr(&lang, "btn_sel_all")).clicked() { dlg.selected_exts.fill(true); }
+                            if ui.button(tr(&lang, "btn_sel_pop")).clicked() {
                                 for (i, f) in ALL_FORMATS.iter().enumerate() { dlg.selected_exts[i] = f.default_associate; }
                             }
-                            if ui.button("Bỏ chọn hết").clicked() { dlg.selected_exts.fill(false); }
+                            if ui.button(tr(&lang, "btn_clear_all")).clicked() { dlg.selected_exts.fill(false); }
                         });
                         egui::ScrollArea::vertical().max_height(280.0).show(ui, |ui| {
                             for (i, f) in ALL_FORMATS.iter().enumerate() {
@@ -1220,27 +1216,27 @@ impl WinZApp {
                         });
                     }
                     1 => {
-                        ui.checkbox(&mut dlg.enable_menu, "Bật trình đơn chuột phải hợp nhất 'WinZ ►' (Giải nén & Nén, 0ms)");
-                        ui.radio_value(&mut dlg.menu_style, ContextMenuStyle::Cascading, "Gộp gọn thành trình đơn con 'WinZ ►' (Khuyên dùng)");
-                        ui.radio_value(&mut dlg.menu_style, ContextMenuStyle::Flat, "Hiển thị trực tiếp các lệnh ra ngoài trình đơn");
+                        ui.checkbox(&mut dlg.enable_menu, tr(&lang, "chk_enable_menu"));
+                        ui.radio_value(&mut dlg.menu_style, ContextMenuStyle::Cascading, tr(&lang, "rb_cascade"));
+                        ui.radio_value(&mut dlg.menu_style, ContextMenuStyle::Flat, tr(&lang, "rb_flat"));
                         ui.separator();
                         ui.label(RichText::new("Windows 11:").strong());
-                        ui.radio_value(&mut dlg.win11_classic, false, "Giữ trình đơn kiểu mới mặc định của Windows 11");
-                        ui.radio_value(&mut dlg.win11_classic, true, "Hiển thị trực tiếp trình đơn đầy đủ ngay khi nhấp phải");
-                        if ui.button("Khởi động lại thanh tác vụ để áp dụng Win 11").clicked() {
+                        ui.radio_value(&mut dlg.win11_classic, false, tr(&lang, "rb_win11_def"));
+                        ui.radio_value(&mut dlg.win11_classic, true, tr(&lang, "rb_win11_cls"));
+                        if ui.button(tr(&lang, "btn_restart_exp")).clicked() {
                             set_win11_classic_menu(dlg.win11_classic);
                             restart_explorer();
                         }
                     }
                     _ => {
-                        ui.label(RichText::new("Giao diện Sáng / Tối:").strong());
+                        ui.label(RichText::new(tr(&lang, "lbl_theme")).strong());
                         ui.horizontal(|ui| {
-                            ui.radio_value(&mut dlg.theme, ThemeMode::System, "Theo hệ thống");
-                            ui.radio_value(&mut dlg.theme, ThemeMode::Light, "Sáng");
-                            ui.radio_value(&mut dlg.theme, ThemeMode::Dark, "Tối");
+                            ui.radio_value(&mut dlg.theme, ThemeMode::System, tr(&lang, "theme_sys"));
+                            ui.radio_value(&mut dlg.theme, ThemeMode::Light, tr(&lang, "theme_light"));
+                            ui.radio_value(&mut dlg.theme, ThemeMode::Dark, tr(&lang, "theme_dark"));
                         });
                         ui.separator();
-                        ui.label(RichText::new("Ngôn ngữ (16 ngôn ngữ):").strong());
+                        ui.label(RichText::new(tr(&lang, "lbl_lang_list")).strong());
                         egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
                             for l in SUPPORTED_LANGUAGES {
                                 ui.radio_value(&mut dlg.language, l.code.to_string(), format!("{} — {}", l.native, l.english));
@@ -1250,9 +1246,9 @@ impl WinZApp {
                 }
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
-                    if ui.button("Áp dụng & Đặt lại biểu tượng").clicked() { apply_set = true; }
-                    if ui.button("Gỡ liên kết").clicked() { unregister_all(); }
-                    if ui.button("Đóng").clicked() { close_set = true; }
+                    if ui.button(RichText::new(tr(&lang, "btn_apply")).strong()).clicked() { apply_set = true; }
+                    if ui.button(tr(&lang, "btn_unreg")).clicked() { unregister_all(); }
+                    if ui.button(tr(&lang, "btn_close")).clicked() { close_set = true; }
                 });
             });
         }
@@ -1264,10 +1260,11 @@ impl WinZApp {
                 self.settings.menu_style = dlg.menu_style;
                 self.settings.win11_classic_menu = dlg.win11_classic;
                 self.settings.save();
-                apply_theme(ctx, dlg.theme);
+                ui_theme::load_multilingual_fonts(ctx, &self.settings.language, false);
+                ui_theme::apply_fluent_theme(ctx, dlg.theme);
                 let exts: Vec<String> = ALL_FORMATS.iter().enumerate().filter(|(i, _)| dlg.selected_exts[*i]).map(|(_, f)| f.extension.to_string()).collect();
-                let count = register_associations(&exts, &self.settings.language, dlg.enable_menu, dlg.menu_style, Some(dlg.win11_classic), None);
-                self.info_message = Some(("Đã áp dụng".into(), format!("Đã đặt lại biểu tượng cho {} định dạng và cập nhật trình đơn chuột phải!", count)));
+                let _count = register_associations(&exts, &self.settings.language, dlg.enable_menu, dlg.menu_style, Some(dlg.win11_classic), None);
+                self.info_message = Some(("WinZ".into(), tr(&self.settings.language, "msg_applied").into()));
             }
         }
         if close_set { self.settings_dialog = None; }
@@ -1348,7 +1345,7 @@ impl WinZApp {
     }
 }
 
-fn draw_progress_ui(ctx: &egui::Context, ui: &mut egui::Ui, job: &ActiveJob) {
+fn draw_progress_ui(ctx: &egui::Context, ui: &mut egui::Ui, job: &ActiveJob, lang: &str) {
     ui.label(RichText::new(&job.description).strong().size(14.0));
     ui.label(RichText::new(&job.status).weak());
     ui.add_space(8.0);
@@ -1359,10 +1356,10 @@ fn draw_progress_ui(ctx: &egui::Context, ui: &mut egui::Ui, job: &ActiveJob) {
     ui.add_space(8.0);
 
     ui.horizontal(|ui| {
-        let spd = if job.speed_mbps > 0.01 { format!("Tốc độ: {:.1} MB/s", job.speed_mbps) } else { "Tốc độ: đang tính...".into() };
+        let spd = if job.speed_mbps > 0.01 { format!("{} {:.1} MB/s", tr(lang, "lbl_speed"), job.speed_mbps) } else { format!("{} {}", tr(lang, "lbl_speed"), tr(lang, "calculating")) };
         let eta = match job.eta_secs {
-            Some(s) => format!("Còn lại: {:02}:{:02}", s / 60, s % 60),
-            None => "Còn lại: đang tính...".into(),
+            Some(s) => format!("{} {:02}:{:02}", tr(lang, "lbl_eta"), s / 60, s % 60),
+            None => format!("{} {}", tr(lang, "lbl_eta"), tr(lang, "calculating")),
         };
         ui.label(spd);
         ui.separator();
@@ -1371,13 +1368,13 @@ fn draw_progress_ui(ctx: &egui::Context, ui: &mut egui::Ui, job: &ActiveJob) {
     ui.add_space(12.0);
 
     ui.horizontal(|ui| {
-        if ui.button("Chạy nền").clicked() {
+        if ui.button(tr(lang, "btn_background")).clicked() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button("Hủy bỏ").clicked() { job.ctrl.cancel(); }
+            if ui.button(tr(lang, "btn_cancel")).clicked() { job.ctrl.cancel(); }
             let paused = job.ctrl.paused.load(std::sync::atomic::Ordering::SeqCst);
-            if ui.button(if paused { "Tiếp tục" } else { "Tạm dừng" }).clicked() {
+            if ui.button(if paused { tr(lang, "btn_resume") } else { tr(lang, "btn_pause") }).clicked() {
                 job.ctrl.toggle_pause();
             }
         });
@@ -1385,12 +1382,5 @@ fn draw_progress_ui(ctx: &egui::Context, ui: &mut egui::Ui, job: &ActiveJob) {
 }
 
 fn apply_theme(ctx: &egui::Context, mode: ThemeMode) {
-    match mode {
-        ThemeMode::Light => ctx.set_visuals(egui::Visuals::light()),
-        ThemeMode::Dark => ctx.set_visuals(egui::Visuals::dark()),
-        ThemeMode::System => {
-            // Default to crisp light Fluent look on Windows if system preference is light
-            ctx.set_visuals(egui::Visuals::light());
-        }
-    }
+    ui_theme::apply_fluent_theme(ctx, mode);
 }

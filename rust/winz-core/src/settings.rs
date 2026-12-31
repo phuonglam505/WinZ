@@ -30,7 +30,7 @@ pub struct AppSettings {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
-            language: "vi".into(),
+            language: "en".into(),
             theme: ThemeMode::System,
             enable_context_menu: true,
             menu_style: ContextMenuStyle::Cascading,
