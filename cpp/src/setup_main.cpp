@@ -258,7 +258,7 @@ static LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 
                     std::wstring uk = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\WinZ";
                     RegSetSz(uk, L"DisplayName", L"WinZ");
-                    RegSetSz(uk, L"DisplayVersion", L"4.0.0");
+                    RegSetSz(uk, L"DisplayVersion", L"4.1.0");
                     RegSetSz(uk, L"Publisher", L"WinZ Open Source (phuonglam505)");
                     RegSetSz(uk, L"DisplayIcon", ico);
                     RegSetSz(uk, L"InstallLocation", dir);
