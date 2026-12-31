@@ -123,14 +123,6 @@ public static class ShellIntegrationManager
                         iconKey.SetValue("", $"\"{iconPath}\",0");
                     using (var openCmd = progKey.CreateSubKey(@"shell\open\command"))
                         openCmd.SetValue("", $"\"{exePath}\" \"%1\"");
-
-                    if (registerContextMenu)
-                    {
-                        if (menuStyle == ContextMenuStyle.Cascading)
-                            WriteArchiveCascadingMenu(progKey, exePath, appIcon);
-                        else
-                            WriteArchiveFlatMenu(progKey, exePath, appIcon);
-                    }
                 }
 
                 using (var extKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ext}"))
@@ -204,45 +196,71 @@ public static class ShellIntegrationManager
 
     private static void RegisterExplorerContextMenu(string exePath, string appIcon, ContextMenuStyle style)
     {
-        string[] targets = [@"Software\Classes\*\shell", @"Software\Classes\Directory\shell"];
-        foreach (string target in targets)
+        // 1. Unified single "WinZ >" menu on ALL files (*\shell) containing BOTH Extract + Compress commands!
+        //    - Works 100% on all 65+ archive & disk image formats (.zip, .rar, .7z, .iso, .img, .vhd, .vmdk, .exe, .msi, .001, .z01...)
+        //      regardless of Windows UserChoice ownership.
+        //    - Zero lag (0ms, no AppliesTo property scanning on huge ISOs/archives).
+        //    - Zero duplicate menus (single unified WinZ menu).
+        if (style == ContextMenuStyle.Cascading)
         {
-            if (style == ContextMenuStyle.Cascading)
+            using (var fileRoot = Registry.CurrentUser.CreateSubKey(@"Software\Classes\*\shell\WinZ_Menu"))
             {
-                using var root = Registry.CurrentUser.CreateSubKey($@"{target}\WinZ_Menu");
-                root.SetValue("MUIVerb", "WinZ");
-                root.SetValue("Icon", $"\"{appIcon}\",0");
-                root.SetValue("SubCommands", "");
+                fileRoot.SetValue("MUIVerb", "WinZ");
+                fileRoot.SetValue("Icon", $"\"{appIcon}\",0");
+                fileRoot.SetValue("SubCommands", "");
 
-                AddSubCommand(root, "01_AddArchive", LocalizationService.T("CtxAdd"), appIcon, $"\"{exePath}\" --add \"%1\"");
-                AddSubCommand(root, "02_Quick7z", LocalizationService.T("CtxQuick7z"), appIcon, $"\"{exePath}\" --quick-7z \"%1\"");
-                AddSubCommand(root, "03_QuickZip", LocalizationService.T("CtxQuickZip"), appIcon, $"\"{exePath}\" --quick-zip \"%1\"");
+                // Nhóm Giải nén & Mở
+                AddSubCommand(fileRoot, "01_Open", LocalizationService.T("CtxOpen"), appIcon, $"\"{exePath}\" \"%1\"");
+                AddSubCommand(fileRoot, "02_ExtractHere", LocalizationService.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"");
+                AddSubCommand(fileRoot, "03_ExtractFolder", LocalizationService.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"");
+                AddSubCommand(fileRoot, "04_ExtractFiles", LocalizationService.T("CtxExtract"), appIcon, $"\"{exePath}\" --extract \"%1\"");
+                AddSubCommand(fileRoot, "05_Test", LocalizationService.T("TbTest"), appIcon, $"\"{exePath}\" --test \"%1\"");
+
+                // Nhóm Nén (có vạch ngăn cách phía trên: ECF_SEPARATORBEFORE = 0x20)
+                AddSubCommand(fileRoot, "06_AddArchive", LocalizationService.T("CtxAdd"), appIcon, $"\"{exePath}\" --add \"%1\"", separatorBefore: true);
+                AddSubCommand(fileRoot, "07_Quick7z", LocalizationService.T("CtxQuick7z"), appIcon, $"\"{exePath}\" --quick-7z \"%1\"");
+                AddSubCommand(fileRoot, "08_QuickZip", LocalizationService.T("CtxQuickZip"), appIcon, $"\"{exePath}\" --quick-zip \"%1\"");
             }
-            else
+
+            // 2. Folder context menu (Directory\shell) — Compress actions
+            using (var dirRoot = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Directory\shell\WinZ_Menu"))
             {
-                using var baseKey = Registry.CurrentUser.CreateSubKey(target);
-                AddDirectVerb(baseKey, "WinZ_AddArchive", LocalizationService.T("CtxAdd"), appIcon, $"\"{exePath}\" --add \"%1\"");
-                AddDirectVerb(baseKey, "WinZ_Quick7z", LocalizationService.T("CtxQuick7z"), appIcon, $"\"{exePath}\" --quick-7z \"%1\"");
-                AddDirectVerb(baseKey, "WinZ_QuickZip", LocalizationService.T("CtxQuickZip"), appIcon, $"\"{exePath}\" --quick-zip \"%1\"");
+                dirRoot.SetValue("MUIVerb", "WinZ");
+                dirRoot.SetValue("Icon", $"\"{appIcon}\",0");
+                dirRoot.SetValue("SubCommands", "");
+
+                AddSubCommand(dirRoot, "01_AddArchive", LocalizationService.T("CtxAdd"), appIcon, $"\"{exePath}\" --add \"%1\"");
+                AddSubCommand(dirRoot, "02_Quick7z", LocalizationService.T("CtxQuick7z"), appIcon, $"\"{exePath}\" --quick-7z \"%1\"");
+                AddSubCommand(dirRoot, "03_QuickZip", LocalizationService.T("CtxQuickZip"), appIcon, $"\"{exePath}\" --quick-zip \"%1\"");
             }
         }
-
-        // Instant static ProgIDs (0ms lag on large .iso/.zip/.7z files)
-        foreach (string builtInProgId in BuiltInArchiveProgIds)
+        else
         {
-            using var progKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{builtInProgId}");
-            if (style == ContextMenuStyle.Cascading)
-                WriteArchiveCascadingMenu(progKey, exePath, appIcon);
-            else
-                WriteArchiveFlatMenu(progKey, exePath, appIcon);
+            using (var fileBase = Registry.CurrentUser.CreateSubKey(@"Software\Classes\*\shell"))
+            {
+                AddDirectVerb(fileBase, "WinZ_ExtractHere", "WinZ: " + LocalizationService.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"");
+                AddDirectVerb(fileBase, "WinZ_ExtractFolder", "WinZ: " + LocalizationService.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"");
+                AddDirectVerb(fileBase, "WinZ_ExtractFiles", "WinZ: " + LocalizationService.T("CtxExtract"), appIcon, $"\"{exePath}\" --extract \"%1\"");
+                AddDirectVerb(fileBase, "WinZ_AddArchive", "WinZ: " + LocalizationService.T("CtxAdd"), appIcon, $"\"{exePath}\" --add \"%1\"");
+                AddDirectVerb(fileBase, "WinZ_Quick7z", "WinZ: " + LocalizationService.T("CtxQuick7z"), appIcon, $"\"{exePath}\" --quick-7z \"%1\"");
+                AddDirectVerb(fileBase, "WinZ_QuickZip", "WinZ: " + LocalizationService.T("CtxQuickZip"), appIcon, $"\"{exePath}\" --quick-zip \"%1\"");
+            }
+
+            using (var dirBase = Registry.CurrentUser.CreateSubKey(@"Software\Classes\Directory\shell"))
+            {
+                AddDirectVerb(dirBase, "WinZ_AddArchive", "WinZ: " + LocalizationService.T("CtxAdd"), appIcon, $"\"{exePath}\" --add \"%1\"");
+                AddDirectVerb(dirBase, "WinZ_Quick7z", "WinZ: " + LocalizationService.T("CtxQuick7z"), appIcon, $"\"{exePath}\" --quick-7z \"%1\"");
+                AddDirectVerb(dirBase, "WinZ_QuickZip", "WinZ: " + LocalizationService.T("CtxQuickZip"), appIcon, $"\"{exePath}\" --quick-zip \"%1\"");
+            }
         }
     }
 
-    private static void AddSubCommand(RegistryKey menuRoot, string keyName, string label, string iconPath, string command)
+    private static void AddSubCommand(RegistryKey menuRoot, string keyName, string label, string iconPath, string command, bool separatorBefore = false)
     {
         using var sub = menuRoot.CreateSubKey($@"shell\{keyName}");
         sub.SetValue("MUIVerb", label);
         sub.SetValue("Icon", $"\"{iconPath}\",0");
+        if (separatorBefore) sub.SetValue("CommandFlags", 0x20, RegistryValueKind.DWord);
         using var cmd = sub.CreateSubKey("command");
         cmd.SetValue("", command);
     }

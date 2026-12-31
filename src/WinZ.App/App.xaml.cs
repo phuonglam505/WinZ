@@ -78,6 +78,19 @@ public partial class App : Application
                     int efCode = HandleQuickExtract(args[1], toSubfolder: true);
                     Shutdown(efCode);
                     return;
+
+                case "--test" when args.Length >= 2:
+                {
+                    var svc = new SevenZipService();
+                    var res = ProgressDialog.Run(null, "Đang kiểm tra tệp nén...", $"Kiểm tra {Path.GetFileName(args[1])}", svc,
+                        (p, ct) => svc.TestArchiveAsync(args[1], null, p, ct));
+                    if (res.Success)
+                        MessageBox.Show("Không tìm thấy lỗi nào trong tệp nén! Tệp hoàn toàn nguyên vẹn.", "WinZ", MessageBoxButton.OK, MessageBoxImage.Information);
+                    else
+                        MessageBox.Show($"Phát hiện lỗi trong tệp nén:\n{res.ErrorMessage}", "WinZ", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Shutdown(res.Success ? 0 : 1);
+                    return;
+                }
             }
 
             // Direct archive or folder argument -> skip startup splash, open MainWindow immediately!
