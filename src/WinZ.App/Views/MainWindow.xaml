@@ -4,8 +4,9 @@
         Title="WinZ - Trình quản lý tệp nén"
         Width="1120" Height="680" MinWidth="820" MinHeight="500"
         WindowStartupLocation="CenterScreen"
-        AllowDrop="True" DragOver="OnWindowDragOver" Drop="OnWindowDrop"
+        AllowDrop="True" DragOver="OnWindowDragOver" DragLeave="OnWindowDragLeave" Drop="OnWindowDrop"
         PreviewKeyDown="OnWindowKeyDown">
+    <Grid>
     <DockPanel LastChildFill="True">
         <!-- 1. Top Menu -->
         <Menu DockPanel.Dock="Top">
@@ -148,4 +149,17 @@
             </Border>
         </Grid>
     </DockPanel>
+
+    <!-- Drag & Drop Overlay -->
+    <Border x:Name="DropOverlay" Visibility="Collapsed" Background="#CC183A76" IsHitTestVisible="False">
+        <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="32,20" CornerRadius="12"
+                BorderBrush="White" BorderThickness="2" Background="#E61E4892">
+            <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="📦" FontSize="42" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                <TextBlock Text="Thả tệp hoặc thư mục vào đây để mở hoặc nén với WinZ"
+                           Foreground="White" FontSize="16" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
+    </Border>
+    </Grid>
 </Window>

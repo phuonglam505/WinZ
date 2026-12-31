@@ -61,4 +61,10 @@ public static class ArchiveSecurity
             _ = GetSafeExtractPath(destinationRoot, entry);
         }
     }
+
+    public static void ValidateEntryNotMaliciousSymlink(string entryPath, string attributes)
+    {
+        if (!string.IsNullOrEmpty(attributes) && attributes.Contains('L', StringComparison.OrdinalIgnoreCase))
+            throw new SecurityException($"Chặn liên kết mềm (symlink) tiềm ẩn nguy cơ bảo mật: {entryPath}");
+    }
 }

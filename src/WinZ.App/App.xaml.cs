@@ -26,6 +26,12 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        DispatcherUnhandledException += (_, exArgs) =>
+        {
+            MessageBox.Show($"Đã xảy ra lỗi không mong muốn:\n{exArgs.Exception.Message}", "WinZ", MessageBoxButton.OK, MessageBoxImage.Error);
+            exArgs.Handled = true;
+        };
+
         base.OnStartup(e);
         ApplyThemePreference(AppSettings.Current.Theme);
 

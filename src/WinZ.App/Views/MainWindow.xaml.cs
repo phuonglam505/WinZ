@@ -382,6 +382,7 @@ public partial class MainWindow : Window
     // ================= QUICK PREVIEW PANE =================
     private void ApplyPreviewVisibility()
     {
+        if (PreviewPanel == null || PreviewSplitter == null || ColPreview == null) return;
         bool show = BtnTogglePreview.IsChecked == true;
         PreviewPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         PreviewSplitter.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
@@ -494,10 +495,15 @@ public partial class MainWindow : Window
         if (e.Key == Key.Enter) await NavigateToPathAsync(TxtAddress.Text.Trim());
     }
 
-    private void OnFilterChanged(object sender, TextChangedEventArgs e) => RenderCurrentList();
+    private void OnFilterChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        RenderCurrentList();
+    }
 
     private void OnPreviewToggled(object sender, RoutedEventArgs e)
     {
+        if (!IsLoaded) return;
         AppSettings.Current.ShowPreviewPane = BtnTogglePreview.IsChecked == true;
         AppSettings.Current.Save();
         ApplyPreviewVisibility();
@@ -704,12 +710,20 @@ public partial class MainWindow : Window
 
     private void OnWindowDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        bool ok = e.Data.GetDataPresent(DataFormats.FileDrop);
+        e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
+        if (DropOverlay != null) DropOverlay.Visibility = ok ? Visibility.Visible : Visibility.Collapsed;
         e.Handled = true;
+    }
+
+    private void OnWindowDragLeave(object sender, DragEventArgs e)
+    {
+        if (DropOverlay != null) DropOverlay.Visibility = Visibility.Collapsed;
     }
 
     private async void OnWindowDrop(object sender, DragEventArgs e)
     {
+        if (DropOverlay != null) DropOverlay.Visibility = Visibility.Collapsed;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0) return;
         if (files.Length == 1 && File.Exists(files[0]) && FormatCatalog.IsArchiveExtension(Path.GetExtension(files[0])))
         {
