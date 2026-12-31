@@ -403,7 +403,7 @@ static LRESULT CALLBACK AboutWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
             HWND hLink = CreateWindowW(WC_LINK, linkMarkup, WS_CHILD | WS_VISIBLE | WS_TABSTOP, 126, y, 370, 22, hwnd, (HMENU)(INT_PTR)linkId, nullptr, nullptr);
             SendMessageW(hLink, WM_SETFONT, (WPARAM)f, TRUE);
         };
-        mkLinkRow(112, "about_website", IDC_ABOUT_LINK_WEB,   L"<a href=\"https://phuonglam505.github.io/winz.html\">https://phuonglam.io.vn  (winz.html)</a>");
+        mkLinkRow(112, "about_website", IDC_ABOUT_LINK_WEB,   L"<a href=\"https://www.phuonglam.github.io/winz.html\">www.phuonglam.github.io/winz.html</a>");
         mkLinkRow(138, "about_email",   IDC_ABOUT_LINK_EMAIL, L"<a href=\"mailto:hophuonglam@outlook.com\">hophuonglam@outlook.com</a>");
         mkLinkRow(164, "about_github",  IDC_ABOUT_LINK_GH,    L"<a href=\"https://github.com/phuonglam505/WinZ\">https://github.com/phuonglam505/WinZ</a>");
 
