@@ -1,29 +1,65 @@
-# WinZ Archiver
+# WinZ — Ultra-Light Native Archive Manager for Windows 10 & 11
 
-Phần mềm nén và giải nén miễn phí, mã nguồn mở cho Windows sử dụng **lõi 7-Zip (LGPL)** kết hợp **giao diện phong cách WinRAR cổ điển**, đi kèm bộ **22 biểu tượng `.ico` đa độ phân giải**, **tùy chỉnh menu chuột phải Windows 10 & Windows 11**, và **16 ngôn ngữ phổ biến**.
+**WinZ v5.0.1** is a fast, free, open-source archive manager for Windows written in **Pure C++20 Win32 API** and statically linked with **libarchive 3.7.7** (`zlib`, `liblzma/xz`, `zstd`, and Windows CNG/bcrypt).
 
-## Tính năng nổi bật
-- **Giao diện phong cách WinRAR**: Thanh công cụ biểu tượng lớn (`Nén`, `Giải nén`, `Kiểm tra`, `Xem tệp`, `Xóa`, `Tìm kiếm`, `Wizard`, `Thông tin`, `Cài đặt`), cây thư mục, danh sách chi tiết, kéo thả (Drag & Drop), phím tắt quen thuộc (`Alt+A`, `Alt+E`, `Alt+T`, `Alt+I`, `F3`, `F5`, `Del`, `Backspace`).
-- **Lõi mã nguồn mở 7-Zip**:
-  - **Tạo tệp nén**: `.7z`, `.zip`, `.tar`, `.gz`, `.bz2`, `.xz`, `.wim` (hỗ trợ mức nén `Store` → `Ultra`, chia nhỏ tệp, nén khối Solid, mật khẩu AES-256 & mã hóa tên tệp).
-  - **Mở & giải nén**: `.zip`, `.rar`, `.7z`, `.tar`, `.gz`, `.gzip`, `.bz2`, `.xz`, `.tgz`, `.tbz2`, `.txz`, `.iso`, `.cab`, `.wim`, `.zst`, `.lzma`, `.arj`, `.lzh`, `.jar`, `.apk`, `.dmg`, `.deb`, `.rpm`.
-- **22 Icon đa độ phân giải (16px–256px) & Tự động đặt lại Icon khi cài đặt**:
-  - Icon riêng sắc nét cho từng định dạng tệp nén (`zip.ico`, `rar.ico`, `7z.ico`, `tar.ico`, `gz.ico`, `bz2.ico`, `xz.ico`, `iso.ico`, `cab.ico`, `wim.ico`, `zst.ico`, `apk.ico`, `jar.ico`, ...).
-  - Tự động đăng ký liên kết định dạng và làm mới Windows Explorer (`SHChangeNotify`) ngay khi cài đặt.
-- **Tùy chỉnh Menu chuột phải Windows 10 & Windows 11**:
-  - **Menu truyền thống Windows 10**: Hỗ trợ gộp gọn thành menu con `WinZ ►` (giống WinRAR) hoặc hiển thị trực tiếp các lệnh.
-  - **Menu kiểu mới Windows 11**: Hỗ trợ giữ menu hiện đại mặc định của Windows 11 hoặc bật chế độ menu đầy đủ trực tiếp khi chuột phải (kèm nút khởi động lại Explorer ngay trong cài đặt).
-- **Hỗ trợ 16 ngôn ngữ phổ biến**:
-  - Tiếng Việt, English, 中文 (简体), 中文 (繁體), 日本語, 한국어, Français, Deutsch, Español, Português, Русский, Italiano, ภาษาไทย, Bahasa Indonesia, العربية, हिन्दी.
+- **Website**: https://phuonglam505.github.io/winz.html (`phuonglam.io.vn`)
+- **Email**: hophuonglam@outlook.com
+- **Latest Release**: https://github.com/phuonglam505/WinZ/releases/latest
 
-## Tải về & Cài đặt
-- Tải file cài đặt **`WinZ-Setup.exe`** tại trang [GitHub Releases](https://github.com/phuonglam505/WinZ/releases/latest) hoặc [phuonglam505.github.io/winz.html](https://phuonglam505.github.io/winz.html).
-- Chạy `WinZ-Setup.exe` để cài đặt tự động (hỗ trợ chọn ngôn ngữ, đặt lại icon tệp nén, tùy chọn menu chuột phải Windows 10 / Windows 11).
+---
 
-## Tự biên dịch từ mã nguồn (.NET 9 SDK)
-```powershell
-.\build.ps1
+## Highlights
+- **Single Self-Contained Native Binary**: `WinZ.exe` is only **~1.78 MB** (~19 MB RAM), zero `.NET` runtime, zero external `7z.exe` or `.dll` dependencies.
+- **Native libarchive 3.7.7 Core (BSD-2-Clause)**:
+  - **Read & Extract**: `.zip`, `.rar` (RAR4/RAR5), `.7z`, `.tar`, `.gz`/`.tgz`, `.xz`/`.txz`, `.zst`/`.tzst`, `.lzma`, `.cab`, `.iso`, `.lha`, `.deb`, `.rpm`, `.cpio`, `.jar`, `.apk`, and more.
+  - **Create**: `.7z` (LZMA2), `.zip`, `.tar.gz`, `.tar.xz`, `.tar.zst`.
+  - Byte-accurate live progress (`%`, `MB/s`, `ETA`), instant Pause/Cancel, Zip Slip & symlink protection, and `\\?\` Long Path support.
+- **60 Custom Multi-Resolution Icons (16px–256px)**: Automatically associated with 65+ archive, ISO, and virtual disk formats.
+- **Unified 0ms Context Menu**: Clean `WinZ ►` cascading menu on Windows 10 & Windows 11 (with optional Windows 11 Classic Menu toggle).
+- **16 Languages**: English (default), Vietnamese, Chinese (SC/TC), Japanese, Korean, Thai, Hindi, French, German, Spanish, Portuguese, Russian, Italian, Indonesian, and Arabic.
+- **Built-in About & Auto-Update**: Automatically detects new GitHub releases on startup and downloads/installs updates directly inside the About dialog.
+
+---
+
+## Repository Structure
+```text
+WinZ/
+├── build.ps1                      # One-command MSVC x64 /MT build (WinZ.exe + Portable ZIP + Setup EXE)
+├── scripts/
+│   └── build-libarchive.ps1       # Builds static zlib, xz (liblzma), zstd, and libarchive 3.7.7
+├── cpp/
+│   ├── src/
+│   │   ├── main.cpp               # Native Win32 UI, Progress, Settings & About/Update dialogs
+│   │   ├── setup_main.cpp         # Clean zero-shell Win32 COM installer & uninstaller
+│   │   ├── archive_engine.h       # In-process libarchive reader/writer/tester/deleter
+│   │   ├── shell_reg.h            # HKCU file associations (60 icons) & 0ms WinZ ► context menu
+│   │   ├── formats.h              # 65+ archive & disk image format definitions
+│   │   ├── i18n.h                 # 16-language localization table
+│   │   └── updater.h              # WinHTTP GitHub release checker & downloader
+│   └── res/
+│       ├── winz.rc / setup.rc     # Embedded icons, manifest, and VS_VERSION_INFO
+│       └── winz.manifest          # Common Controls v6, PerMonitorV2 DPI, longPathAware
+├── assets/icons/                  # 60 bespoke multi-resolution .ico files
+└── src/WinZ.IconGen/              # Icon generator tool
 ```
-Kết quả biên dịch:
-- `dist\WinZ\WinZ.exe` (bản portable)
-- `dist\WinZ-Setup.exe` (file cài đặt đồ họa trọn gói)
+
+---
+
+## Build from Source (Windows x64)
+Requires **Visual Studio 2022 Build Tools** (MSVC x64 + CMake + Ninja).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+Outputs in `dist\`:
+- `dist\WinZ\WinZ.exe` — self-contained executable
+- `dist\WinZ-v5.0.1-Portable.zip` — portable package
+- `dist\WinZ-Setup.exe` — single-file Win32 COM installer & uninstaller
+- `dist\SHA256SUMS.txt` — SHA-256 verification hashes
+
+---
+
+## Open-Source Credits
+- **libarchive** (BSD-2-Clause), **zlib** (zlib License), **XZ Utils / liblzma** (0BSD), **Zstandard** (BSD-3-Clause)
+- **Win32 API, Common Controls v6, WinHTTP & CNG/bcrypt** — Microsoft

@@ -383,56 +383,56 @@ static LRESULT CALLBACK AboutWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         HFONT fb = g_app.hFontBold;
         HFONT ft = g_app.hFontTitle;
 
-        // Top Brand Header (y = 0..84, white background painted in WM_PAINT)
+        // Top Brand Header (y = 0..96, white background painted in WM_PAINT)
         HWND hIcon = CreateWindowW(L"STATIC", nullptr, WS_CHILD | WS_VISIBLE | SS_ICON | SS_REALSIZEIMAGE,
-            20, 18, 48, 48, hwnd, nullptr, nullptr, nullptr);
+            20, 22, 48, 48, hwnd, nullptr, nullptr, nullptr);
         HICON hAppIco = (HICON)LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, 48, 48, LR_DEFAULTCOLOR);
         SendMessageW(hIcon, STM_SETICON, (WPARAM)hAppIco, 0);
 
         std::wstring titleVer = std::wstring(L"WinZ  v") + WINZ_VERSION;
-        HWND hBrand = CreateWindowW(L"STATIC", titleVer.c_str(), WS_CHILD | WS_VISIBLE, 82, 16, 400, 28, hwnd, nullptr, nullptr, nullptr);
+        HWND hBrand = CreateWindowW(L"STATIC", titleVer.c_str(), WS_CHILD | WS_VISIBLE | SS_NOPREFIX, 82, 16, 420, 28, hwnd, nullptr, nullptr, nullptr);
         SendMessageW(hBrand, WM_SETFONT, (WPARAM)ft, TRUE);
 
-        HWND hDesc = CreateWindowW(L"STATIC", Tr(g_app.lang, "about_desc").c_str(), WS_CHILD | WS_VISIBLE, 82, 46, 415, 24, hwnd, nullptr, nullptr, nullptr);
+        HWND hDesc = CreateWindowW(L"STATIC", Tr(g_app.lang, "about_desc").c_str(), WS_CHILD | WS_VISIBLE | SS_NOPREFIX, 82, 48, 420, 38, hwnd, nullptr, nullptr, nullptr);
         SendMessageW(hDesc, WM_SETFONT, (WPARAM)f, TRUE);
 
-        // Contact & Links Section (y = 98..182)
+        // Contact & Links Section (y = 110..190)
         auto mkLinkRow = [&](int y, const char* lblKey, int linkId, const wchar_t* linkMarkup) {
-            HWND hL = CreateWindowW(L"STATIC", Tr(g_app.lang, lblKey).c_str(), WS_CHILD | WS_VISIBLE, 22, y, 100, 20, hwnd, nullptr, nullptr, nullptr);
+            HWND hL = CreateWindowW(L"STATIC", Tr(g_app.lang, lblKey).c_str(), WS_CHILD | WS_VISIBLE | SS_NOPREFIX, 22, y, 100, 20, hwnd, nullptr, nullptr, nullptr);
             SendMessageW(hL, WM_SETFONT, (WPARAM)fb, TRUE);
-            HWND hLink = CreateWindowW(WC_LINK, linkMarkup, WS_CHILD | WS_VISIBLE | WS_TABSTOP, 126, y, 360, 22, hwnd, (HMENU)(INT_PTR)linkId, nullptr, nullptr);
+            HWND hLink = CreateWindowW(WC_LINK, linkMarkup, WS_CHILD | WS_VISIBLE | WS_TABSTOP, 126, y, 370, 22, hwnd, (HMENU)(INT_PTR)linkId, nullptr, nullptr);
             SendMessageW(hLink, WM_SETFONT, (WPARAM)f, TRUE);
         };
-        mkLinkRow(100, "about_website", IDC_ABOUT_LINK_WEB,   L"<a href=\"https://phuonglam505.github.io/winz.html\">https://phuonglam.io.vn  (winz.html)</a>");
-        mkLinkRow(126, "about_email",   IDC_ABOUT_LINK_EMAIL, L"<a href=\"mailto:hophuonglam@outlook.com\">hophuonglam@outlook.com</a>");
-        mkLinkRow(152, "about_github",  IDC_ABOUT_LINK_GH,    L"<a href=\"https://github.com/phuonglam505/WinZ\">https://github.com/phuonglam505/WinZ</a>");
+        mkLinkRow(112, "about_website", IDC_ABOUT_LINK_WEB,   L"<a href=\"https://phuonglam505.github.io/winz.html\">https://phuonglam.io.vn  (winz.html)</a>");
+        mkLinkRow(138, "about_email",   IDC_ABOUT_LINK_EMAIL, L"<a href=\"mailto:hophuonglam@outlook.com\">hophuonglam@outlook.com</a>");
+        mkLinkRow(164, "about_github",  IDC_ABOUT_LINK_GH,    L"<a href=\"https://github.com/phuonglam505/WinZ\">https://github.com/phuonglam505/WinZ</a>");
 
-        // Open-Source Libraries & Credits (y = 192..282)
-        HWND hOsHdr = CreateWindowW(L"STATIC", Tr(g_app.lang, "about_os_hdr").c_str(), WS_CHILD | WS_VISIBLE, 22, 192, 460, 20, hwnd, nullptr, nullptr, nullptr);
+        // Open-Source Libraries & Credits (y = 206..296)
+        HWND hOsHdr = CreateWindowW(L"STATIC", Tr(g_app.lang, "about_os_hdr").c_str(), WS_CHILD | WS_VISIBLE | SS_NOPREFIX, 22, 206, 470, 20, hwnd, nullptr, nullptr, nullptr);
         SendMessageW(hOsHdr, WM_SETFONT, (WPARAM)fb, TRUE);
 
         HWND hOsBody = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", Tr(g_app.lang, "about_os_body").c_str(),
-            WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY, 22, 216, 464, 64, hwnd, nullptr, nullptr, nullptr);
+            WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY, 22, 230, 472, 66, hwnd, nullptr, nullptr, nullptr);
         SendMessageW(hOsBody, WM_SETFONT, (WPARAM)f, TRUE);
 
-        // Software Update Section (y = 296..406)
-        HWND hUpdHdr = CreateWindowW(L"STATIC", Tr(g_app.lang, "about_upd_hdr").c_str(), WS_CHILD | WS_VISIBLE, 22, 296, 460, 20, hwnd, nullptr, nullptr, nullptr);
+        // Software Update Section (y = 314..424)
+        HWND hUpdHdr = CreateWindowW(L"STATIC", Tr(g_app.lang, "about_upd_hdr").c_str(), WS_CHILD | WS_VISIBLE | SS_NOPREFIX, 22, 314, 470, 20, hwnd, nullptr, nullptr, nullptr);
         SendMessageW(hUpdHdr, WM_SETFONT, (WPARAM)fb, TRUE);
 
-        st->hUpdStatus = CreateWindowW(L"STATIC", Tr(g_app.lang, "about_checking").c_str(), WS_CHILD | WS_VISIBLE | SS_PATHELLIPSIS,
-            22, 320, 464, 22, hwnd, (HMENU)IDC_ABOUT_UPD_STATUS, nullptr, nullptr);
+        st->hUpdStatus = CreateWindowW(L"STATIC", Tr(g_app.lang, "about_checking").c_str(), WS_CHILD | WS_VISIBLE | SS_PATHELLIPSIS | SS_NOPREFIX,
+            22, 338, 472, 22, hwnd, (HMENU)IDC_ABOUT_UPD_STATUS, nullptr, nullptr);
         SendMessageW(st->hUpdStatus, WM_SETFONT, (WPARAM)f, TRUE);
 
         st->hUpdBar = CreateWindowW(PROGRESS_CLASSW, nullptr, WS_CHILD | WS_VISIBLE | PBS_SMOOTH,
-            22, 346, 464, 14, hwnd, (HMENU)IDC_ABOUT_UPD_BAR, nullptr, nullptr);
+            22, 364, 472, 14, hwnd, (HMENU)IDC_ABOUT_UPD_BAR, nullptr, nullptr);
         SendMessageW(st->hUpdBar, PBM_SETRANGE32, 0, 100);
 
         st->hBtnCheck = CreateWindowW(L"BUTTON", Tr(g_app.lang, "about_btn_check").c_str(),
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 22, 370, 130, 30, hwnd, (HMENU)IDC_ABOUT_BTN_CHECK, nullptr, nullptr);
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 22, 388, 130, 30, hwnd, (HMENU)IDC_ABOUT_BTN_CHECK, nullptr, nullptr);
         st->hBtnDownload = CreateWindowW(L"BUTTON", Tr(g_app.lang, "about_btn_download").c_str(),
-            WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON | WS_DISABLED, 160, 370, 160, 30, hwnd, (HMENU)IDC_ABOUT_BTN_DOWNLOAD, nullptr, nullptr);
+            WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON | WS_DISABLED, 160, 388, 170, 30, hwnd, (HMENU)IDC_ABOUT_BTN_DOWNLOAD, nullptr, nullptr);
         HWND hClose = CreateWindowW(L"BUTTON", Tr(g_app.lang, "btn_close").c_str(),
-            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 402, 370, 84, 30, hwnd, (HMENU)IDC_ABOUT_BTN_CLOSE, nullptr, nullptr);
+            WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 410, 388, 84, 30, hwnd, (HMENU)IDC_ABOUT_BTN_CLOSE, nullptr, nullptr);
         SendMessageW(st->hBtnCheck, WM_SETFONT, (WPARAM)f, TRUE);
         SendMessageW(st->hBtnDownload, WM_SETFONT, (WPARAM)fb, TRUE);
         SendMessageW(hClose, WM_SETFONT, (WPARAM)f, TRUE);
@@ -452,13 +452,13 @@ static LRESULT CALLBACK AboutWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         HDC hdc = BeginPaint(hwnd, &ps);
         RECT rc;
         GetClientRect(hwnd, &rc);
-        RECT topBand{ 0, 0, rc.right, 84 };
+        RECT topBand{ 0, 0, rc.right, 96 };
         FillRect(hdc, &topBand, g_app.hBrushWhite);
         HPEN hPen = CreatePen(PS_SOLID, 1, RGB(226, 232, 240));
         HPEN hOld = (HPEN)SelectObject(hdc, hPen);
-        MoveToEx(hdc, 0, 84, nullptr); LineTo(hdc, rc.right, 84);
-        MoveToEx(hdc, 22, 184, nullptr); LineTo(hdc, rc.right - 22, 184);
-        MoveToEx(hdc, 22, 288, nullptr); LineTo(hdc, rc.right - 22, 288);
+        MoveToEx(hdc, 0, 96, nullptr); LineTo(hdc, rc.right, 96);
+        MoveToEx(hdc, 22, 196, nullptr); LineTo(hdc, rc.right - 22, 196);
+        MoveToEx(hdc, 22, 304, nullptr); LineTo(hdc, rc.right - 22, 304);
         SelectObject(hdc, hOld);
         DeleteObject(hPen);
         EndPaint(hwnd, &ps);
@@ -470,7 +470,7 @@ static LRESULT CALLBACK AboutWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
         RECT r{};
         GetWindowRect(hCtl, &r);
         MapWindowPoints(HWND_DESKTOP, hwnd, (LPPOINT)&r, 2);
-        if (r.top < 84) {
+        if (r.top < 96) {
             SetBkColor(hdc, RGB(255, 255, 255));
             return (LRESULT)g_app.hBrushWhite;
         }
@@ -592,7 +592,7 @@ static void ShowAboutDialog(HWND owner) {
         reg = true;
     }
     auto* sp = new std::shared_ptr<AboutDlgState>(std::make_shared<AboutDlgState>());
-    int w = 524, h = 456;
+    int w = 532, h = 478;
     int x = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
     int y = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
     EnableWindow(owner, FALSE);

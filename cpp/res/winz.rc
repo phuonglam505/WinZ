@@ -4,8 +4,8 @@
 1 RT_MANIFEST "winz.manifest"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 5,0,0,0
- PRODUCTVERSION 5,0,0,0
+ FILEVERSION 5,0,1,0
+ PRODUCTVERSION 5,0,1,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS VOS_NT_WINDOWS32
@@ -18,12 +18,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "phuonglam.io.vn (WinZ Open Source)"
             VALUE "FileDescription", "WinZ Archive Manager (libarchive Core)"
-            VALUE "FileVersion", "5.0.0.0"
+            VALUE "FileVersion", "5.0.1.0"
             VALUE "InternalName", "WinZ"
             VALUE "LegalCopyright", "Copyright (C) 2026 phuonglam505. Powered by libarchive (BSD-2-Clause)."
             VALUE "OriginalFilename", "WinZ.exe"
             VALUE "ProductName", "WinZ Archive Manager"
-            VALUE "ProductVersion", "5.0.0.0"
+            VALUE "ProductVersion", "5.0.1.0"
         END
     END
     BLOCK "VarFileInfo"

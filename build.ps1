@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = "Stop"
 
-$Version = "5.0.0"
+$Version = "5.0.1"
 $Root = $PSScriptRoot
 $IconsDir = Join-Path $Root "assets\icons"
 $DistDir = Join-Path $Root "dist\WinZ"
