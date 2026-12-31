@@ -148,17 +148,22 @@ public static class FileAssociationManager
                     {
                         openCmd.SetValue("", $"\"{exePath}\" \"%1\"");
                     }
+                }
 
-                    if (registerContextMenu)
+                // Register archive extract menu under SystemFileAssociations\<ext>\shell
+                // This guarantees the Extract menu ALWAYS appears on right-click even if Windows 11
+                // UserChoice is still set to CompressedFolder / ArchiveFolder, and avoids duplicates!
+                UnregisterSystemFileAssociationMenu(ext);
+                if (registerContextMenu)
+                {
+                    using var sfaKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\SystemFileAssociations\{ext}");
+                    if (menuStyle == ContextMenuStyle.Cascading)
                     {
-                        if (menuStyle == ContextMenuStyle.Cascading)
-                        {
-                            WriteArchiveCascadingMenu(progKey, exePath, appIcon);
-                        }
-                        else
-                        {
-                            WriteArchiveFlatMenu(progKey, exePath, appIcon);
-                        }
+                        WriteArchiveCascadingMenu(sfaKey, exePath, appIcon);
+                    }
+                    else
+                    {
+                        WriteArchiveFlatMenu(sfaKey, exePath, appIcon);
                     }
                 }
 
@@ -219,24 +224,33 @@ public static class FileAssociationManager
         RefreshShellIcons();
     }
 
-    private static void WriteArchiveCascadingMenu(RegistryKey progKey, string exePath, string appIcon)
+    private static void WriteArchiveCascadingMenu(RegistryKey parentKey, string exePath, string appIcon)
     {
-        using var root = progKey.CreateSubKey(@"shell\WinZ_ArchiveMenu");
-        root.SetValue("MUIVerb", "WinZ");
+        using var root = parentKey.CreateSubKey(@"shell\WinZ_ExtractMenu");
+        root.SetValue("MUIVerb", "WinZ - " + LocalizationManager.T("TbExtract"));
         root.SetValue("Icon", $"\"{appIcon}\",0");
         root.SetValue("SubCommands", "");
 
-        AddSubCommand(root, "01_ExtractFiles", LocalizationManager.T("CtxExtract"), appIcon, $"\"{exePath}\" --extract \"%1\"");
-        AddSubCommand(root, "02_ExtractHere", LocalizationManager.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"");
-        AddSubCommand(root, "03_ExtractFolder", LocalizationManager.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"");
+        AddSubCommand(root, "01_ExtractHere", LocalizationManager.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"");
+        AddSubCommand(root, "02_ExtractFolder", LocalizationManager.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"");
+        AddSubCommand(root, "03_ExtractFiles", LocalizationManager.T("CtxExtract"), appIcon, $"\"{exePath}\" --extract \"%1\"");
         AddSubCommand(root, "04_Open", LocalizationManager.T("CtxOpen"), appIcon, $"\"{exePath}\" \"%1\"");
     }
 
-    private static void WriteArchiveFlatMenu(RegistryKey progKey, string exePath, string appIcon)
+    private static void WriteArchiveFlatMenu(RegistryKey parentKey, string exePath, string appIcon)
     {
-        AddDirectVerb(progKey, @"shell\WinZ_ExtractFiles", LocalizationManager.T("CtxExtract"), appIcon, $"\"{exePath}\" --extract \"%1\"");
-        AddDirectVerb(progKey, @"shell\WinZ_ExtractHere", LocalizationManager.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"");
-        AddDirectVerb(progKey, @"shell\WinZ_ExtractFolder", LocalizationManager.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"");
+        AddDirectVerb(parentKey, @"shell\WinZ_ExtractHere", LocalizationManager.T("CtxExtractHere"), appIcon, $"\"{exePath}\" --extract-here \"%1\"");
+        AddDirectVerb(parentKey, @"shell\WinZ_ExtractFolder", LocalizationManager.T("CtxExtractFolder"), appIcon, $"\"{exePath}\" --extract-folder \"%1\"");
+        AddDirectVerb(parentKey, @"shell\WinZ_ExtractFiles", LocalizationManager.T("CtxExtract"), appIcon, $"\"{exePath}\" --extract \"%1\"");
+    }
+
+    private static void UnregisterSystemFileAssociationMenu(string ext)
+    {
+        string[] verbs = ["WinZ_ExtractMenu", "WinZ_ArchiveMenu", "WinZ_ExtractHere", "WinZ_ExtractFolder", "WinZ_ExtractFiles"];
+        foreach (string verb in verbs)
+        {
+            try { Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\SystemFileAssociations\{ext}\shell\{verb}", false); } catch { }
+        }
     }
 
     private static void RegisterExplorerContextMenu(string exePath, string appIcon, ContextMenuStyle style)
@@ -314,6 +328,7 @@ public static class FileAssociationManager
         catch { }
 
         try { Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{progId}", false); } catch { }
+        UnregisterSystemFileAssociationMenu(ext);
         try
         {
             using var faKey = Registry.CurrentUser.OpenSubKey(@"Software\WinZ\Capabilities\FileAssociations", writable: true);
