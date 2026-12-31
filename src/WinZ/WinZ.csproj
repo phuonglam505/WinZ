@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>..\..\assets\icons\WinZ.ico</ApplicationIcon>
+    <AssemblyName>WinZ</AssemblyName>
+    <Product>WinZ Archiver</Product>
+    <Company>WinZ Open Source</Company>
+    <Version>1.0.0</Version>
+    <Description>WinZ Archiver - Powered by open-source 7-Zip engine with a classic WinRAR-style interface.</Description>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\assets\icons\*.ico" Link="Icons\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>
